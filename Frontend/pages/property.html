@@ -7,6 +7,7 @@
   <title>Floast - Propiedad</title>
   <link rel="stylesheet" href="../css/colors.css">
   <link rel="stylesheet" href="../css/property.css">
+  <link rel="stylesheet" href="../css/user-menu.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 </head>
 
@@ -15,12 +16,12 @@
   <!-- ── Header ─────────────────────────────────────────────── -->
   <header class="prop-header">
     <div class="header-left">
-      <a href="dashboard.html" class="btn-back" aria-label="Volver al dashboard">
+      <a href="dashboard.html" class="btn-back" id="btnBack" aria-label="Volver">
         <i data-lucide="arrow-left"></i>
       </a>
       <div class="header-prop-info">
         <div class="header-breadcrumb">
-          <span class="breadcrumb-home">Mis Propiedades</span>
+          <span class="breadcrumb-home" id="breadcrumbHome">Propiedad</span>
           <i data-lucide="chevron-right" class="breadcrumb-sep"></i>
           <span class="breadcrumb-current" id="headerPropName">—</span>
         </div>
@@ -31,6 +32,7 @@
     </div>
 
     <div class="header-right">
+      <div id="userMenuRoot" class="user-menu" hidden></div>
       <span class="prop-status-badge" id="propStatusBadge"></span>
       <button class="btn-icon" id="btnEditProp" title="Editar propiedad">
         <i data-lucide="pencil"></i>
@@ -138,7 +140,9 @@
             <option value="disponible">Disponible</option>
             <option value="rentada">Rentada</option>
             <option value="mantenimiento">En mantenimiento</option>
+            <option value="deshabilitada">Deshabilitada</option>
           </select>
+          <small id="ePropStatusHint" hidden style="color:var(--color-text-muted);font-size:.72rem;margin-top:.35rem;display:block;"></small>
         </div>
         <div class="form-group">
           <label for="ePropDescription">Descripción general</label>
@@ -278,6 +282,7 @@
               <option value="rentada">Rentada</option>
               <option value="mantenimiento">En mantenimiento</option>
             </select>
+            <small id="eUnitStatusHint" hidden style="color:var(--color-text-muted);font-size:.72rem;margin-top:.35rem;display:block;"></small>
           </div>
         </div>
         <div class="form-row">

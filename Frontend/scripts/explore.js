@@ -4,6 +4,7 @@
 
 import { getPublicProperties } from "./propertyService.js";
 import { getCurrentUser, onAuthChange } from "./auth.js";
+import { renderUserMenu } from "./userMenu.js";
 
 // --- Variables de Estado ---
 let currentLocation = { lat: null, lng: null };
@@ -40,7 +41,20 @@ onAuthChange((user) => {
         if (authButtons) authButtons.hidden = false;
         if (userMenu) userMenu.hidden = true;
     }
+    // Menú de usuario (nombre, correo, sesión activa y salir)
+    renderUserMenu(document.getElementById("userMenuRoot"), user, { redirectTo: "explore.html" });
 });
+
+// --- 1b. Limpiar redirecciones pendientes de login ---
+// "redirect_after_login" solo debe vivir mientras el usuario está yendo a login.html.
+// Si regresa al explorador (botón atrás, incluso desde la caché del navegador), esa intención
+// quedó cancelada: si no se borra, el siguiente inicio de sesión lo mandaría a "Mi Panel"
+// u otra página que ya no quería.
+function clearPendingRedirect() {
+    sessionStorage.removeItem("redirect_after_login");
+}
+clearPendingRedirect();
+window.addEventListener("pageshow", clearPendingRedirect);
 
 // --- 2. Inicialización ---
 document.addEventListener("DOMContentLoaded", () => {

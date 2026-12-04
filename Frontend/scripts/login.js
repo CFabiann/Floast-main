@@ -15,11 +15,26 @@ const passwordError = document.getElementById("loginPasswordError");
 const submitBtn     = form.querySelector(".btn-submit");
 const toggleBtn     = document.getElementById("toggleLoginPassword");
 
-// ── Si ya hay sesión activa, redirige directo a la exploración ────
+// ── Redirección posterior al login ────────────────────────────
+// Una sola función y un solo disparo: antes onAuthChange y el submit competían
+// y el último en asignar window.location ganaba (a veces mandaba a la página equivocada).
+let redirecting = false;
+
+function goAfterLogin() {
+  if (redirecting) return;
+  redirecting = true;
+
+  const target = sessionStorage.getItem("redirect_after_login");
+  sessionStorage.removeItem("redirect_after_login");
+
+  // Solo páginas internas (ej. "property.html?id=abc"); nunca URLs externas
+  const isSafe = target && /^[\w-]+\.html(\?[\w=&%.-]*)?$/.test(target);
+  window.location.href = isSafe ? target : "explore.html";
+}
+
+// ── Si ya hay sesión activa, redirige directo ──────────────────
 onAuthChange((user) => {
-  if (user) {
-    window.location.href = "explore.html"; // <-- Redirección al marketplace
-  }
+  if (user) goAfterLogin();
 });
 
 // ── Toggle visibilidad de contraseña ─────────────────────────
@@ -73,15 +88,7 @@ form.addEventListener("submit", async (e) => {
       name:  user.name ?? user.displayName ?? "",
     }));
 
-    // --- LÓGICA DE REDIRECCIÓN INTELIGENTE ---
-    const redirectTarget = sessionStorage.getItem("redirect_after_login");
-    
-    if (redirectTarget) {
-      sessionStorage.removeItem("redirect_after_login");
-      window.location.href = redirectTarget; 
-    } else {
-      window.location.href = "explore.html"; 
-    }
+    goAfterLogin();
 
   } catch (err) {
     const message = getAuthErrorMessage(err.code);

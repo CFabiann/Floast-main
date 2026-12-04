@@ -150,8 +150,12 @@ export async function getProperties() {
 
 export async function getPropertyById(id) {
   try {
-    // Consultamos la nueva ruta de Spring Boot que acabamos de crear
-    const response = await fetch(`${API_URL}/${id}`);
+    // El backend oculta los datos del inquilino a quien no sea el dueño ni el propio inquilino
+    const user = getCurrentUser();
+    const query = user
+      ? `?userId=${encodeURIComponent(user.uid)}&email=${encodeURIComponent(user.email || "")}`
+      : "";
+    const response = await fetch(`${API_URL}/${id}${query}`);
 
     if (!response.ok) {
       console.warn("Propiedad no encontrada en el servidor");
@@ -217,24 +221,26 @@ export async function updateProperty(id, data, userId) {
   }
 }
 
-export async function deleteProperty(id, userId) {
-  try {
-    const url = userId
-      ? `${API_URL}/${id}?userId=${encodeURIComponent(userId)}`
-      : `${API_URL}/${id}`;
+// Los inmuebles no se eliminan: solo se deshabilitan (y se pueden volver a habilitar)
+async function changePropertyEnabled(id, userId, action) {
+  const response = await fetch(
+    `${API_URL}/${id}/${action}?userId=${encodeURIComponent(userId)}`,
+    { method: "PUT" }
+  );
 
-    const response = await fetch(url, { method: "DELETE" });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(errText || "Error al eliminar la propiedad.");
-    }
-
-    return true;
-  } catch (error) {
-    console.error("Error en deleteProperty:", error);
-    throw error;
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(errText || "No se pudo cambiar el estado de la propiedad.");
   }
+  return await response.json();
+}
+
+export function disableProperty(id, userId) {
+  return changePropertyEnabled(id, userId, "disable");
+}
+
+export function enableProperty(id, userId) {
+  return changePropertyEnabled(id, userId, "enable");
 }
 
 // Añadimos page (por defecto 0 o 1, según configure Spring Boot) y size (ej. 12 tarjetas)

@@ -1113,3 +1113,8 @@ body::after {
   padding: 2px 5px;
   border-radius: var(--radius-sm);
 }
+.status-badge[data-status="deshabilitada"] { background: var(--color-error-muted); color: var(--color-error); border: 1px solid rgba(240,96,96,0.3); }
+
+/* Propiedad deshabilitada (no se elimina, solo se oculta del explorador) */
+.property-card.is-disabled { opacity: 0.55; filter: grayscale(0.6); }
+.property-card.is-disabled:hover { opacity: 0.85; }

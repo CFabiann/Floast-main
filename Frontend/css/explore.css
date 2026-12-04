@@ -333,3 +333,9 @@
     color: #ff7a00;            /* Naranja para destacar las categorías */
     font-weight: bold;
 }
+/* Zona de usuario logueado en el header (no usar display inline: anularía el atributo hidden) */
+#userMenu:not([hidden]) {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+}

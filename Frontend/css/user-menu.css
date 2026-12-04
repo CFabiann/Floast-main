@@ -1,0 +1,177 @@
+/* Menú de usuario (explore, dashboard, property) */
+.user-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+.user-menu[hidden] { display: none; }
+
+.um-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 260px;
+  padding: 0.3rem 0.65rem 0.3rem 0.3rem;
+  border-radius: 999px;
+  background: var(--color-bg-card, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--color-border-strong, rgba(255, 255, 255, 0.13));
+  color: var(--color-text-primary, #F0EEE8);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.um-trigger:hover,
+.user-menu.open .um-trigger {
+  border-color: var(--color-border-accent, rgba(242, 112, 0, 0.5));
+  background: var(--color-bg-input-focus, rgba(255, 255, 255, 0.08));
+}
+.um-trigger:focus-visible {
+  outline: 2px solid var(--color-accent-bright, #FF8C00);
+  outline-offset: 2px;
+}
+
+.um-avatar {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-accent, #F27000);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.um-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.um-avatar-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 1.4rem;
+}
+
+/* Punto verde = sesión activa */
+.um-status-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-success, #3DB87A);
+  border: 2px solid var(--color-bg-surface, #0F0F10);
+}
+
+.um-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.um-chevron {
+  flex: none;
+  color: var(--color-text-muted, rgba(240, 238, 232, 0.5));
+  transition: transform 0.2s;
+}
+.user-menu.open .um-chevron { transform: rotate(180deg); }
+
+/* Tarjeta desplegable */
+.um-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 200;
+  width: 300px;
+  max-width: calc(100vw - 2rem);
+  padding: 0.5rem;
+  border-radius: 16px;
+  background: var(--color-bg-surface, #0F0F10);
+  border: 1px solid var(--color-border-strong, rgba(255, 255, 255, 0.13));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+.um-dropdown[hidden] { display: none; }
+
+.um-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem;
+}
+.um-info { min-width: 0; }
+.um-fullname {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-primary, #F0EEE8);
+  overflow-wrap: anywhere;
+}
+.um-email {
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  color: var(--color-text-muted, rgba(240, 238, 232, 0.55));
+  overflow-wrap: anywhere;
+}
+
+.um-session {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0.75rem 0.5rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, 0.09));
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-success, #3DB87A);
+}
+.um-session-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success, #3DB87A);
+  box-shadow: 0 0 0 0 rgba(61, 184, 122, 0.55);
+  animation: um-pulse 2s infinite;
+}
+
+.um-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-primary, #F0EEE8);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-align: left;
+}
+.um-item svg { color: var(--color-accent-bright, #FF8C00); }
+.um-item:hover { background: var(--color-bg-card, rgba(255, 255, 255, 0.06)); }
+.um-item:disabled { opacity: 0.6; cursor: wait; }
+
+@keyframes um-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(61, 184, 122, 0.55); }
+  70%  { box-shadow: 0 0 0 7px rgba(61, 184, 122, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(61, 184, 122, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .um-session-dot { animation: none; }
+  .um-chevron { transition: none; }
+}
+@media (max-width: 640px) {
+  .um-name, .um-chevron { display: none; }
+  .um-trigger { padding: 0.3rem; }
+}

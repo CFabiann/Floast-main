@@ -14,8 +14,18 @@ import { getUnits, updateUnit } from "./unitService.js";
 import { getReviews, addReview } from "./reviewService.js";
 import { uploadImageToCloud, MAX_PHOTOS } from "./imageService.js";
 import { onAuthChange, getCurrentUser } from "./auth.js";
+import { renderUserMenu } from "./userMenu.js";
 
-onAuthChange(user => { if (!user) window.location.href = "login.html"; });
+// Esperamos a que Firebase confirme la sesión ANTES de cargar la propiedad:
+// así siempre sabemos quién es el usuario (y si es el dueño) al pintar los botones.
+let authUser = null;
+let started = false;
+onAuthChange(user => {
+  if (!user) { window.location.href = "login.html"; return; }
+  authUser = user;
+  renderUserMenu(document.getElementById("userMenuRoot"), user, { redirectTo: "login.html" });
+  if (!started) { started = true; init(); }
+});
 
 const params = new URLSearchParams(window.location.search);
 const propId = params.get("id");
@@ -81,6 +91,30 @@ let selectedRating = 0;
 let selectedTags = [];
 let verifiedTenantUnitLabel = null;
 
+// ── Propietario ───────────────────────────────────────────────
+// Solo el dueño del inmueble ve y puede usar los botones de edición.
+function isOwner() {
+  const user = authUser || getCurrentUser();
+  return !!(user && currentProp && currentProp.userId && currentProp.userId === user.uid);
+}
+
+function applyOwnerView() {
+  const owner = isOwner();
+
+  const back = document.getElementById("btnBack");
+  if (back) {
+    back.href = owner ? "dashboard.html" : "explore.html";
+    back.setAttribute("aria-label", owner ? "Volver a Mis propiedades" : "Volver al explorador");
+  }
+  const crumb = document.getElementById("breadcrumbHome");
+  if (crumb) crumb.textContent = owner ? "Mis Propiedades" : "Explorar";
+
+  if (btnEditPropHeader) {
+    btnEditPropHeader.hidden = !owner;
+    btnEditPropHeader.style.display = owner ? "" : "none";
+  }
+}
+
 const TYPE_LABELS = { vivienda: "Vivienda", edificio: "Edificio" };
 const BUILDING_LABELS = { normal: "Normal", hibrido: "Híbrido" };
 const RENT_LABELS = { completo: "Completo", individual: "Por unidades" };
@@ -92,6 +126,13 @@ async function init() {
     if (!prop) { window.location.href = "dashboard.html"; return; }
 
     currentProp = prop;
+
+    // Un inmueble deshabilitado solo lo puede ver su dueño
+    if (prop.status && prop.status.toLowerCase() === "deshabilitada" && !isOwner()) {
+      window.location.href = "explore.html";
+      return;
+    }
+    applyOwnerView();
 
     let generatedUnits = [];
 
@@ -143,18 +184,26 @@ async function init() {
     ).length;
 
     let estadoCorrecto = currentProp.status;
+    const isDisabled = (currentProp.status || "").toLowerCase() === "deshabilitada";
 
-    if (rentadasTotales === currentUnits.length && currentUnits.length > 0) {
-      estadoCorrecto = "rentada";
-    } else if (rentadasTotales < currentUnits.length) {
-      estadoCorrecto = "disponible";
+    if (!isDisabled) {
+      if (rentadasTotales === currentUnits.length && currentUnits.length > 0) {
+        estadoCorrecto = "rentada";
+      } else if (rentadasTotales < currentUnits.length) {
+        estadoCorrecto = "disponible";
+      }
+      // Propiedad completa con inquilino registrado => siempre "rentada"
+      if (currentProp.rentMode === "completo" && currentProp.tenant?.name?.trim()) {
+        estadoCorrecto = "rentada";
+      }
     }
 
     if (currentProp.status !== estadoCorrecto) {
-      currentProp.status = estadoCorrecto; 
-      
-      const user = getCurrentUser();
-      if (user) {
+      currentProp.status = estadoCorrecto;
+
+      // Solo el dueño sincroniza el estado con el backend
+      if (isOwner()) {
+        const user = getCurrentUser();
         updateProperty(propId, { status: estadoCorrecto }, user.uid)
           .then(() => console.log("Estado auto-corregido en Firebase a:", estadoCorrecto))
           .catch(err => console.error("Error sincronizando estado:", err));
@@ -177,7 +226,6 @@ async function init() {
     propMain.hidden = false;
   }
 }
-init();
 
 // ── Header ────────────────────────────────────────────────────
 function renderHeader(prop) {
@@ -235,7 +283,7 @@ function buildGalleryCardHTML(images, title, editAction, unitId = "") {
         <div class="tenant-empty" style="padding: 1.25rem 0;">
           <i data-lucide="image-off"></i>
           <p>Sin fotografías registradas</p>
-          <p style="font-size:.75rem;margin-top:.25rem">Haz clic en Agregar fotos para subir entre 1 y 5 imágenes</p>
+          ${isOwner() ? `<p style="font-size:.75rem;margin-top:.25rem">Haz clic en Agregar fotos para subir entre 1 y 5 imágenes</p>` : ""}
         </div>
       </div>
     `;
@@ -323,13 +371,14 @@ function buildSingleHTML(prop) {
         </div>` : ""}
       </div>
 
+      ${(isOwner() || hasTenant) ? `
       <div class="detail-card" id="tenantCardSingle">
         <div class="detail-card-header">
           <span class="detail-card-title"><i data-lucide="user"></i>Inquilino</span>
           <button class="card-edit-btn" data-action="edit-tenant-single"><i data-lucide="pencil"></i>Editar</button>
         </div>
         ${tenantContent}
-      </div>
+      </div>` : ""}
 
       <!-- Tarjeta de Ubicación y Mapa -->
       <div class="detail-card full-width">
@@ -442,6 +491,7 @@ function buildUnitDetailHTML(unit) {
         ${unit.description ? `<div style="margin-top:.85rem"><p class="notes-text">${unit.description}</p></div>` : ""}
       </div>
 
+      ${(isOwner() || hasTenant) ? `
       <div class="detail-card">
         <div class="detail-card-header">
           <span class="detail-card-title"><i data-lucide="user"></i>Inquilino</span>
@@ -465,7 +515,7 @@ function buildUnitDetailHTML(unit) {
             <p>Sin inquilino asignado</p>
           </div>
         `}
-      </div>
+      </div>` : ""}
 
       ${unit.notes ? `
       <div class="detail-card full-width">
@@ -491,6 +541,11 @@ function buildUnitDetailHTML(unit) {
 
 // ── Listeners de acciones en el panel ────────────────────────
 function bindDetailActions(container, unit, isSingle) {
+  // Quien no es dueño no ve ningún botón de edición
+  if (!isOwner()) {
+    container.querySelectorAll(".card-edit-btn").forEach(btn => btn.remove());
+  }
+
   container.querySelectorAll("[data-action='edit-unit']").forEach(btn => {
     btn.addEventListener("click", () => openEditUnitModal(unit));
   });
@@ -603,6 +658,7 @@ lightboxModal?.addEventListener("click", e => {
 
 // ── Modal editar propiedad ────────────────────────────────────
 function openEditPropModal() {
+  if (!isOwner()) return;
   const eName = document.getElementById("ePropName");
   const eType = document.getElementById("ePropType");
   const eLoc = document.getElementById("ePropLocation");
@@ -613,6 +669,18 @@ function openEditPropModal() {
   if (eType) eType.value = currentProp.type || "";
   if (eLoc) eLoc.value = currentProp.location || "";
   if (eStatus) eStatus.value = currentProp.status || "disponible";
+
+  // Con inquilino registrado el estado es forzosamente "rentada"
+  const statusHint = document.getElementById("ePropStatusHint");
+  const tieneInquilino = !!currentProp.tenant?.name?.trim();
+  if (eStatus) {
+    eStatus.disabled = tieneInquilino;
+    if (tieneInquilino) eStatus.value = "rentada";
+  }
+  if (statusHint) {
+    statusHint.hidden = !tieneInquilino;
+    statusHint.textContent = "Hay un inquilino registrado, por eso el inmueble debe estar Rentada.";
+  }
   if (eDesc) eDesc.value = currentProp.description || "";
 
   const priceGroup = document.getElementById("ePropPriceGroup");
@@ -684,7 +752,7 @@ editPropForm.addEventListener("submit", async e => {
   } catch (err) {
     console.error("Error actualizando propiedad:", err);
     if (ePropPhotosError) {
-      ePropPhotosError.textContent = "Error al procesar las fotografías. Intenta nuevamente.";
+      ePropPhotosError.textContent = err.message || "Error al procesar las fotografías. Intenta nuevamente.";
     }
   } finally {
     editPropSubmit.disabled = false;
@@ -693,8 +761,32 @@ editPropForm.addEventListener("submit", async e => {
 });
 
 // ── Modal editar unidad ───────────────────────────────────────
+// Regla: si hay inquilino la unidad queda "rentada" y el estado no se puede cambiar.
+function applyUnitStatusRule(hasTenant, fromTyping = false) {
+  const statusEl = document.getElementById("eUnitStatus");
+  const hint = document.getElementById("eUnitStatusHint");
+  if (!statusEl) return;
+
+  if (hasTenant) {
+    statusEl.value = "rentada";
+    statusEl.disabled = true;
+  } else {
+    statusEl.disabled = false;
+    // Si acaban de quitar al inquilino, la unidad se libera
+    if (fromTyping && statusEl.value === "rentada") statusEl.value = "disponible";
+  }
+  if (hint) {
+    hint.hidden = !hasTenant;
+    hint.textContent = "Hay un inquilino registrado, por eso la unidad debe estar Rentada.";
+  }
+}
+
+document.getElementById("eTenantName")?.addEventListener("input", e => {
+  applyUnitStatusRule(e.target.value.trim() !== "", true);
+});
+
 function openEditUnitModal(unit) {
-  if (!unit) return;
+  if (!unit || !isOwner()) return;
   editUnitTitle.textContent = `Editar — ${unit.label}`;
   document.getElementById("editUnitId").value = unit.id;
   document.getElementById("eUnitLabel").value = unit.label;
@@ -709,6 +801,9 @@ function openEditUnitModal(unit) {
   document.getElementById("eTenantEmail").value = unit.tenant?.email || "";
   document.getElementById("eLeaseEnd").value = unit.tenant?.leaseEnd || "";
   document.getElementById("eUnitNotes").value = unit.notes || "";
+
+  // Con inquilino registrado el estado es forzosamente "rentada"
+  applyUnitStatusRule(!!unit.tenant?.name?.trim());
 
   // Inicializar fotos actuales de la unidad
   tempUnitPhotos = Array.isArray(unit.images) ? [...unit.images] : [];
@@ -736,30 +831,41 @@ editUnitForm.addEventListener("submit", async e => {
   submitBtn.textContent = "Subiendo fotos y guardando…";
 
   const unitId = document.getElementById("editUnitId").value;
+  const user = getCurrentUser();
 
   try {
+    if (!user || !user.uid) throw new Error("Debes iniciar sesión para editar esta unidad.");
+
     const uploadedImages = await processPhotosArray(tempUnitPhotos);
+
+    const tenantName = document.getElementById("eTenantName").value.trim();
+    const hasTenant = tenantName !== "";
 
     const data = {
       label: document.getElementById("eUnitLabel").value.trim(),
-      status: document.getElementById("eUnitStatus").value,
+      // Con inquilino => siempre "rentada"
+      status: hasTenant ? "rentada" : document.getElementById("eUnitStatus").value,
       price: Number(document.getElementById("eUnitPrice").value) || 0,
       area: Number(document.getElementById("eUnitArea").value) || null,
       description: document.getElementById("eUnitDesc").value.trim(),
       notes: document.getElementById("eUnitNotes").value.trim(),
       images: uploadedImages,
-      tenant: {
-        name: document.getElementById("eTenantName").value.trim(),
+      tenant: hasTenant ? {
+        name: tenantName,
         phone: document.getElementById("eTenantPhone").value.trim(),
         email: document.getElementById("eTenantEmail").value.trim(),
         leaseEnd: document.getElementById("eLeaseEnd").value || null,
-      },
+      } : null,
     };
-    if (!data.tenant.name) data.tenant = null;
 
-    await updateUnit(propId, unitId, data);
+    // Para quitar un inquilino el backend espera un tenant con nombre vacío
+    // (solo si la unidad realmente tenía uno)
+    const hadTenant = !!currentUnits.find(u => u.id === unitId)?.tenant?.name?.trim();
+    const payload = { ...data, tenant: data.tenant || (hadTenant ? { name: "" } : undefined) };
+    await updateUnit(propId, unitId, payload, user.uid);
     const idx = currentUnits.findIndex(u => u.id === unitId);
     if (idx !== -1) currentUnits[idx] = { ...currentUnits[idx], ...data };
+    await syncPropertyStatusFromUnits(user);
     renderUnitsBar(currentUnits, currentProp);
     selectUnit(unitId);
     checkIfUserIsTenant(currentProp, currentUnits);
@@ -768,7 +874,7 @@ editUnitForm.addEventListener("submit", async e => {
   } catch (err) {
     console.error("Error actualizando unidad:", err);
     if (eUnitPhotosError) {
-      eUnitPhotosError.textContent = "Error al subir las fotografías. Intenta de nuevo.";
+      eUnitPhotosError.textContent = err.message || "Error al subir las fotografías. Intenta de nuevo.";
     }
   } finally {
     submitBtn.disabled = false;
@@ -796,6 +902,7 @@ const editTenantSingleClose = document.getElementById("editTenantSingleClose");
 const editTenantSingleCancel = document.getElementById("editTenantSingleCancel");
 
 function openEditTenantSingleModal() {
+  if (!isOwner()) return;
   const tenant = currentProp.tenant || {};
   document.getElementById("eSingleTenantName").value = tenant.name || "";
   document.getElementById("eSingleTenantPhone").value = tenant.phone || "";
@@ -823,15 +930,17 @@ editTenantSingleForm?.addEventListener("submit", async e => {
   };
 
   const hasTenant = tenantData.name !== "";
+  // Para quitar un inquilino el backend espera un tenant con nombre vacío
   const dataToUpdate = {
-    tenant: hasTenant ? tenantData : null
+    tenant: hasTenant ? tenantData : { name: "" }
   };
 
   try {
     await updateProperty(propId, dataToUpdate, user.uid);
 
-    currentProp.tenant = dataToUpdate.tenant;
-    currentProp.status = dataToUpdate.tenant ? "rentada" : "disponible";
+    currentProp.tenant = hasTenant ? tenantData : null;
+    // Con inquilino => siempre "rentada"
+    currentProp.status = hasTenant ? "rentada" : "disponible";
 
     renderHeader(currentProp);
     singleDetail.innerHTML = buildSingleHTML(currentProp);
@@ -860,6 +969,7 @@ const editTenantUnitClose = document.getElementById("editTenantUnitClose");
 const editTenantUnitCancel = document.getElementById("editTenantUnitCancel");
 
 function openEditTenantUnitModal(unitId) {
+  if (!isOwner()) return;
   const unit = currentUnits.find(u => u.id === unitId);
   if (!unit) return;
 
@@ -895,40 +1005,23 @@ editTenantUnitForm?.addEventListener("submit", async e => {
   const hasTenant = tenantData.name !== "";
   const nuevoEstado = hasTenant ? "rentada" : "disponible";
 
+  // Para quitar un inquilino el backend espera un tenant con nombre vacío
   const dataToUpdate = {
-    tenant: hasTenant ? tenantData : null,
+    tenant: hasTenant ? tenantData : { name: "" },
     status: nuevoEstado
   };
 
   try {
-    await updateUnit(propId, unitId, dataToUpdate);
+    const user = getCurrentUser();
+    await updateUnit(propId, unitId, dataToUpdate, user.uid);
 
     const unitIndex = currentUnits.findIndex(u => u.id === unitId);
     if (unitIndex !== -1) {
-      currentUnits[unitIndex].tenant = dataToUpdate.tenant;
+      currentUnits[unitIndex].tenant = hasTenant ? tenantData : null;
       currentUnits[unitIndex].status = nuevoEstado;
     }
 
-    const user = getCurrentUser();
-    const rentadasCount = currentUnits.filter(u =>
-      (u.status && u.status.toLowerCase() === "rentada") ||
-      (u.tenant && u.tenant.name && u.tenant.name.trim() !== "")
-    ).length;
-
-    const totalUnits = currentUnits.length;
-    let nuevoEstadoPropiedad = currentProp.status;
-
-    if (rentadasCount === totalUnits && totalUnits > 0) {
-      nuevoEstadoPropiedad = "rentada";
-    } else if (currentProp.status && currentProp.status.toLowerCase() === "rentada" && rentadasCount < totalUnits) {
-      nuevoEstadoPropiedad = "disponible";
-    }
-
-    if (currentProp.status.toLowerCase() !== nuevoEstadoPropiedad.toLowerCase()) {
-      await updateProperty(propId, { status: nuevoEstadoPropiedad }, user.uid);
-      currentProp.status = nuevoEstadoPropiedad;
-      renderHeader(currentProp);
-    }
+    await syncPropertyStatusFromUnits(user);
 
     renderUnitsBar(currentUnits, currentProp);
     selectUnit(unitId);
@@ -944,6 +1037,33 @@ editTenantUnitForm?.addEventListener("submit", async e => {
     submitBtn.textContent = "Guardar Inquilino";
   }
 });
+
+// Recalcula el estado del inmueble según sus unidades:
+// todas rentadas => "rentada"; si alguna se libera => "disponible".
+async function syncPropertyStatusFromUnits(user) {
+  const current = (currentProp.status || "").toLowerCase();
+  if (current === "deshabilitada") return;
+
+  const rentadasCount = currentUnits.filter(u =>
+    (u.status && u.status.toLowerCase() === "rentada") ||
+    (u.tenant && u.tenant.name && u.tenant.name.trim() !== "")
+  ).length;
+
+  const totalUnits = currentUnits.length;
+  let nuevoEstadoPropiedad = currentProp.status;
+
+  if (rentadasCount === totalUnits && totalUnits > 0) {
+    nuevoEstadoPropiedad = "rentada";
+  } else if (current === "rentada" && rentadasCount < totalUnits) {
+    nuevoEstadoPropiedad = "disponible";
+  }
+
+  if (current !== (nuevoEstadoPropiedad || "").toLowerCase()) {
+    await updateProperty(propId, { status: nuevoEstadoPropiedad }, user.uid);
+    currentProp.status = nuevoEstadoPropiedad;
+    renderHeader(currentProp);
+  }
+}
 
 // ============================================================
 // SISTEMA DE RESEÑAS (INQUILINOS VERIFICADOS)

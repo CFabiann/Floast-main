@@ -6,10 +6,12 @@ import {
   getProperties,
   addProperty,
   updateProperty,
-  deleteProperty,
+  disableProperty,
+  enableProperty,
 } from "./propertyService.js";
-import { onAuthChange, logoutUser, getCurrentUser } from "./auth.js";
+import { onAuthChange, getCurrentUser } from "./auth.js";
 import { openProfileModal } from "./profile.js";
+import { renderUserMenu } from "./userMenu.js";
 import { getUserPlan, canAddProperty } from "./planService.js";
 import { renderPlanBadge, showLimitModal } from "./planGate.js";
 import { uploadImageToCloud, MAX_PHOTOS } from "./imageService.js";
@@ -45,6 +47,7 @@ onAuthChange(async (user) => {
 });
 
 function updateHeaderUser(user) {
+  renderUserMenu(document.getElementById("userMenuRoot"), user, { redirectTo: "login.html" });
   const name = user.name || user.displayName || user.email || "Usuario";
   document.getElementById("userName").textContent = name;
   document.getElementById("avatarInitials").textContent = getInitials(name);
@@ -83,15 +86,7 @@ function updateHeaderUser(user) {
 // ── DOM ───────────────────────────────────────────────────────
 const grid = document.getElementById("propertiesGrid");
 
-// ── Cerrar sesión ─────────────────────────────────────────────
-document.getElementById("btnLogout").addEventListener("click", async () => {
-  try {
-    await logoutUser();
-  } finally {
-    sessionStorage.clear();
-    window.location.href = "login.html";
-  }
-});
+// ── Cerrar sesión: ahora vive en el menú de usuario (userMenu.js) ──
 
 // ── Avatar → modal de perfil ──────────────────────────────────
 document.getElementById("avatarBtn").addEventListener("click", () => {
@@ -203,6 +198,8 @@ function renderGrid(properties) {
 function buildCard(prop, index) {
   const card = document.createElement("div");
   card.className = "property-card";
+  const isDisabled = (prop.status || "").toLowerCase() === "deshabilitada";
+  if (isDisabled) card.classList.add("is-disabled");
   card.dataset.id = prop.id;
   card.style.animationDelay = `${index * 60}ms`;
 
@@ -248,7 +245,9 @@ function buildCard(prop, index) {
         <p class="card-price">${priceStr}</p>
         <div class="card-actions">
           <button class="card-btn edit-btn" data-id="${prop.id}" title="Editar"><i data-lucide="pencil"></i></button>
-          <button class="card-btn danger delete-btn" data-id="${prop.id}" title="Eliminar"><i data-lucide="trash-2"></i></button>
+          ${isDisabled
+            ? `<button class="card-btn delete-btn" data-id="${prop.id}" title="Habilitar"><i data-lucide="rotate-ccw"></i></button>`
+            : `<button class="card-btn danger delete-btn" data-id="${prop.id}" title="Deshabilitar"><i data-lucide="eye-off"></i></button>`}
         </div>
       </div>
     </div>
@@ -567,10 +566,11 @@ propertyForm.addEventListener("submit", async (e) => {
         petsAllowed: document.getElementById("propPets").checked,
         childrenAllowed: document.getElementById("propChildren").checked,
       },
-      amenities: {
-        hasInternet: document.getElementById("propWifi").checked,
-        hasWater: document.getElementById("propWater").checked,
-      },
+      // El backend y el explorador esperan una lista: ["internet", "agua"]
+      amenities: [
+        ...(document.getElementById("propWifi").checked ? ["internet"] : []),
+        ...(document.getElementById("propWater").checked ? ["agua"] : []),
+      ],
     };
 
     const newProp = await addProperty(data);
@@ -667,6 +667,16 @@ function openEditModal(prop) {
   editPropName.value = prop.name;
   editPropLocation.value = prop.location;
   editPropStatus.value = prop.status;
+
+  // Con inquilino registrado el estado es forzosamente "rentada"
+  const tieneInquilino = !!prop.tenant?.name?.trim();
+  editPropStatus.disabled = tieneInquilino;
+  if (tieneInquilino) editPropStatus.value = "rentada";
+  const editStatusHint = document.getElementById("editPropStatusHint");
+  if (editStatusHint) {
+    editStatusHint.hidden = !tieneInquilino;
+    editStatusHint.textContent = "Hay un inquilino registrado, por eso el inmueble debe estar Rentada.";
+  }
   editPropDescription.value = prop.description || "";
   editPriceGroup.hidden = prop.rentMode !== "completo";
   editPropPrice.value = prop.price || "";
@@ -762,10 +772,26 @@ modalProperty.addEventListener("click", (e) => {
   if (e.target === modalProperty) hideModal(modalProperty);
 });
 
-// ── Modal eliminar ────────────────────────────────────────────
+// ── Modal deshabilitar / habilitar ────────────────────────────
+// Los inmuebles NUNCA se eliminan: solo se deshabilitan (y se pueden volver a habilitar).
+let statusModalMode = "disable";
+
 function openDeleteModal(prop) {
   deleteTargetId = prop.id;
-  deletePropName.textContent = prop.name;
+  statusModalMode =
+    (prop.status || "").toLowerCase() === "deshabilitada" ? "enable" : "disable";
+
+  const enable = statusModalMode === "enable";
+  document.getElementById("deleteTitle").textContent = enable
+    ? "Habilitar propiedad"
+    : "Deshabilitar propiedad";
+  document.getElementById("deleteText").innerHTML = enable
+    ? `¿Quieres habilitar de nuevo <strong id="deletePropName"></strong>? Volverá a estar disponible según su estado.`
+    : `¿Quieres deshabilitar <strong id="deletePropName"></strong>? Dejará de aparecer en el explorador, pero no se borra: podrás habilitarla de nuevo cuando quieras.`;
+  document.getElementById("deletePropName").textContent = prop.name;
+  deleteConfirm.textContent = enable ? "Sí, habilitar" : "Sí, deshabilitar";
+  deleteConfirm.classList.toggle("btn-danger", !enable);
+  deleteConfirm.classList.toggle("btn-submit", enable);
   showModal(modalDelete);
 }
 
@@ -781,26 +807,33 @@ modalDelete.addEventListener("click", (e) => {
 
 deleteConfirm.addEventListener("click", async () => {
   if (!deleteTargetId) return;
+  const enable = statusModalMode === "enable";
+  const idleLabel = enable ? "Sí, habilitar" : "Sí, deshabilitar";
+
   deleteConfirm.disabled = true;
-  deleteConfirm.textContent = "Eliminando…";
+  deleteConfirm.textContent = enable ? "Habilitando…" : "Deshabilitando…";
   const user = getCurrentUser();
   if (!user || !user.uid) {
-    alert("Debes iniciar sesión para eliminar propiedades.");
+    alert("Debes iniciar sesión para modificar propiedades.");
     deleteConfirm.disabled = false;
-    deleteConfirm.textContent = "Sí, eliminar";
+    deleteConfirm.textContent = idleLabel;
     return;
   }
   try {
-    await deleteProperty(deleteTargetId, user.uid);
-    allProperties = allProperties.filter((p) => p.id !== deleteTargetId);
+    const updated = enable
+      ? await enableProperty(deleteTargetId, user.uid)
+      : await disableProperty(deleteTargetId, user.uid);
+    allProperties = allProperties.map((p) =>
+      p.id === deleteTargetId ? { ...p, status: updated.status } : p,
+    );
     renderGrid(allProperties);
     hideModal(modalDelete);
   } catch (err) {
-    console.error("Error eliminando:", err);
-    alert(err.message || "No se pudo eliminar la propiedad.");
+    console.error("Error cambiando estado:", err);
+    alert(err.message || "No se pudo cambiar el estado de la propiedad.");
   } finally {
     deleteConfirm.disabled = false;
-    deleteConfirm.textContent = "Sí, eliminar";
+    deleteConfirm.textContent = idleLabel;
     deleteTargetId = null;
   }
 });
