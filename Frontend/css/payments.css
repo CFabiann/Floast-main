@@ -1,0 +1,871 @@
+/* ============================================================
+   FLOAST — payments.css
+   Depende de: colors.css y dashboard.css
+   ============================================================ */
+
+.payments-main {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ── Top Bar & Selector de Rol ── */
+.payments-top-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.payments-subtitle {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.role-switcher {
+  display: inline-flex;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  padding: 0.3rem;
+  gap: 0.3rem;
+  backdrop-filter: blur(14px);
+}
+
+.role-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.role-tab i {
+  width: 16px;
+  height: 16px;
+}
+
+.role-tab:hover {
+  color: var(--color-text-primary);
+}
+
+.role-tab.active {
+  background: var(--color-accent-muted);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-bright);
+  box-shadow: 0 0 18px rgba(242, 112, 0, 0.16);
+}
+
+.tab-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.tab-counter.alert {
+  background: var(--color-error);
+}
+
+/* ── Tarjetas KPI (Arrendador) ── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.kpi-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  backdrop-filter: blur(16px);
+}
+
+.kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-icon i {
+  width: 20px;
+  height: 20px;
+}
+
+.kpi-warning .kpi-icon {
+  background: var(--color-warning-muted);
+  color: var(--color-warning);
+}
+
+.kpi-danger .kpi-icon {
+  background: var(--color-error-muted);
+  color: var(--color-error);
+}
+
+.kpi-success .kpi-icon {
+  background: var(--color-success-muted);
+  color: var(--color-success);
+}
+
+.kpi-label {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+/* ── Toolbar de filtros ── */
+.payments-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.filter-pill {
+  padding: 0.42rem 0.9rem;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.filter-pill:hover {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.filter-pill.active {
+  background: var(--color-accent-muted);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-bright);
+}
+
+.payments-search {
+  min-width: 240px;
+}
+
+/* ── Banner de alerta (Inquilino) ── */
+.tenant-alert-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-muted);
+  border: 1px solid rgba(242, 178, 0, 0.35);
+  margin-bottom: 1.25rem;
+}
+
+.alert-banner-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-full);
+  background: rgba(242, 178, 0, 0.2);
+  color: var(--color-warning);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.alert-banner-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.alert-banner-text {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-top: 0.15rem;
+}
+
+/* ── Grupos de Mis Rentas (Pendientes vs Historial) ── */
+.tenant-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.tenant-history-group {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.tenant-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.tenant-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.tenant-group-title i {
+  width: 17px;
+  height: 17px;
+  color: var(--color-accent-bright);
+}
+
+.tenant-history-group .tenant-group-title i {
+  color: var(--color-success);
+}
+
+.tenant-group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-muted);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-bright);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tenant-group-count.history {
+  background: var(--color-success-muted);
+  border-color: rgba(61, 184, 122, 0.35);
+  color: var(--color-success);
+}
+
+.tenant-all-clear {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem 1.2rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-success-muted);
+  border: 1px solid rgba(61, 184, 122, 0.3);
+  color: var(--color-success);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.tenant-all-clear i {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.history-list .payment-card {
+  opacity: 0.86;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.history-list .payment-card:hover {
+  opacity: 1;
+}
+
+/* ── Lista y Tarjetas de Pago ── */
+.payments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.payment-card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  padding: 1.15rem 1.35rem;
+  display: grid;
+  grid-template-columns: 1.6fr 1fr auto;
+  align-items: center;
+  gap: 1.25rem;
+  backdrop-filter: blur(14px);
+  transition: border-color 0.2s, transform 0.2s, opacity 0.2s;
+}
+
+.payment-card:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.payment-card[data-status="en_revision"] {
+  border-left: 3px solid var(--color-accent-bright);
+}
+
+.payment-card[data-status="vencido"],
+.payment-card[data-status="rechazado"] {
+  border-left: 3px solid var(--color-error);
+}
+
+.payment-card[data-status="aprobado"] {
+  border-left: 3px solid var(--color-success);
+}
+
+.payment-prop-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.payment-unit-sub {
+  font-size: 0.78rem;
+  color: var(--color-accent-bright);
+  margin-left: 0.4rem;
+  font-weight: 500;
+}
+
+.payment-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin-top: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.payment-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.payment-meta-item i {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-dim);
+}
+
+.payment-rejection-note {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-error-muted);
+  border: 1px solid rgba(240, 96, 96, 0.3);
+  color: var(--color-error);
+  font-size: 0.76rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.payment-rejection-note i {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Columna central (monto y fecha) */
+.payment-middle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.payment-amount {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.payment-due-info {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.payment-due-info.overdue {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.payment-due-info.soon {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+/* Badges de los 5 estados */
+.payment-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.payment-status-badge[data-status="en_revision"] {
+  background: var(--color-accent-muted);
+  color: var(--color-accent-bright);
+  border: 1px solid var(--color-accent-border);
+}
+
+.payment-status-badge[data-status="por_vencer"] {
+  background: var(--color-warning-muted);
+  color: var(--color-warning);
+  border: 1px solid rgba(242, 178, 0, 0.35);
+}
+
+.payment-status-badge[data-status="vencido"],
+.payment-status-badge[data-status="rechazado"] {
+  background: var(--color-error-muted);
+  color: var(--color-error);
+  border: 1px solid rgba(240, 96, 96, 0.35);
+}
+
+.payment-status-badge[data-status="aprobado"] {
+  background: var(--color-success-muted);
+  color: var(--color-success);
+  border: 1px solid rgba(61, 184, 122, 0.35);
+}
+
+/* Acciones derecha */
+.payment-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.payment-actions .btn-submit,
+.payment-actions .btn-secondary {
+  height: 36px;
+  padding: 0 1rem;
+  font-size: 0.78rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.payment-actions i {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Modal Subir Comprobante ── */
+.payment-modal-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-border);
+}
+
+.summary-prop {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.summary-period {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  margin-top: 0.15rem;
+}
+
+.summary-amount {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--color-accent-bright);
+}
+
+.transfer-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  background: var(--color-info-muted);
+  border: 1px solid rgba(74, 158, 245, 0.25);
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-md);
+  line-height: 1.45;
+}
+
+.transfer-hint i {
+  width: 16px;
+  height: 16px;
+  color: var(--color-info);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.receipt-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--color-border-strong);
+  background: var(--color-bg-input);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, color 0.2s;
+}
+
+.receipt-dropzone:hover {
+  border-color: var(--color-accent-bright);
+  background: var(--color-accent-muted);
+  color: var(--color-text-primary);
+}
+
+.receipt-dropzone i {
+  width: 26px;
+  height: 26px;
+  color: var(--color-accent-bright);
+}
+
+.receipt-dropzone small {
+  font-size: 0.72rem;
+  color: var(--color-text-dim);
+}
+
+.receipt-preview-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.receipt-preview-box img {
+  max-height: 220px;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.receipt-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: transparent;
+  border: 1px solid rgba(240, 96, 96, 0.4);
+  color: var(--color-error);
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.receipt-remove-btn i {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── Modal Revisión / Validación (Arrendador) ── */
+.modal-review {
+  max-width: 780px;
+}
+
+.review-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 1.5rem;
+  margin-top: 0.5rem;
+}
+
+.review-img-wrapper {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  background: #0b0b0c;
+  min-height: 300px;
+  max-height: 430px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-in;
+}
+
+.review-img-wrapper img {
+  width: 100%;
+  height: 100%;
+  max-height: 430px;
+  object-fit: contain;
+}
+
+.zoom-pill {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: rgba(9, 9, 9, 0.8);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-primary);
+  font-size: 0.7rem;
+}
+
+.zoom-pill i {
+  width: 13px;
+  height: 13px;
+}
+
+.review-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.review-meta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.review-amount {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.review-data-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--color-border);
+}
+
+.review-data-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+
+.review-data-row span {
+  color: var(--color-text-muted);
+}
+
+.review-data-row strong {
+  color: var(--color-text-primary);
+  text-align: right;
+}
+
+.review-decision-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: auto;
+}
+
+.btn-approve {
+  height: 42px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--color-success);
+  color: #09130d;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: filter 0.2s, transform 0.15s;
+}
+
+.btn-approve:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn-reject-outline {
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--color-error-muted);
+  border: 1px solid rgba(240, 96, 96, 0.4);
+  color: var(--color-error);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-reject-outline:hover {
+  background: rgba(240, 96, 96, 0.22);
+}
+
+.reject-reason-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  background: rgba(240, 96, 96, 0.06);
+  border: 1px solid rgba(240, 96, 96, 0.28);
+}
+
+.reject-reason-box label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-error);
+}
+
+.reject-reason-box textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-input);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  resize: vertical;
+}
+
+.reject-reason-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.review-readonly-note {
+  padding: 0.8rem;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+
+/* ── Lightbox ── */
+.lightbox-content {
+  position: relative;
+  max-width: 92vw;
+  max-height: 90vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-content img {
+  max-width: 100%;
+  max-height: 86vh;
+  border-radius: var(--radius-md);
+  object-fit: contain;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+
+.lightbox-close {
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .payment-card {
+    grid-template-columns: 1fr;
+    align-items: flex-start;
+  }
+
+  .payment-actions {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .review-layout {
+    grid-template-columns: 1fr;
+  }
+}

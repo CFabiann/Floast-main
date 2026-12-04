@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floast - Pagos y Comprobantes</title>
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/profile.css">
+  <link rel="stylesheet" href="../css/user-menu.css">
+  <link rel="stylesheet" href="../css/payments.css">
+</head>
+
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header class="dash-header">
+    <div class="header-user">
+      <button class="avatar" id="avatarBtn" aria-label="Perfil de usuario">
+        <span class="avatar-initials" id="avatarInitials">US</span>
+      </button>
+      <div class="header-user-info">
+        <p class="user-name" id="userName">Usuario</p>
+        <p class="user-role" id="userRole">Control de Pagos y Rentas</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <a href="dashboard.html" class="btn-explore" title="Volver a mis propiedades">
+        <i data-lucide="building-2"></i>
+        <span>Mis Propiedades</span>
+      </a>
+      <a href="explore.html" class="btn-explore" title="Explorar inmuebles">
+        <i data-lucide="compass"></i>
+        <span>Explorar</span>
+      </a>
+      <div id="userMenuRoot" class="user-menu" hidden></div>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────── -->
+  <main class="dash-main payments-main">
+
+    <!-- Cabecera de sección + Selector de rol -->
+    <div class="payments-top-bar">
+      <div>
+        <h2 class="section-title" style="margin-bottom: 0.25rem;">Centro de Pagos</h2>
+        <p class="payments-subtitle">Gestiona vencimientos, comprobantes de transferencia y validaciones.</p>
+      </div>
+
+      <div class="role-switcher" role="tablist" aria-label="Cambiar vista de pagos">
+        <button type="button" class="role-tab active" id="tabLandlord" role="tab" aria-selected="true">
+          <i data-lucide="shield-check"></i>
+          <span>Cobros y Validación</span>
+          <span class="tab-counter" id="badgeLandlordPending" hidden>0</span>
+        </button>
+        <button type="button" class="role-tab" id="tabTenant" role="tab" aria-selected="false">
+          <i data-lucide="receipt"></i>
+          <span>Mis Rentas</span>
+          <span class="tab-counter alert" id="badgeTenantAlert" hidden>0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================
+         VISTA 1: ARRENDADOR (Cobros, vencimientos y validación)
+         ======================================================== -->
+    <section id="landlordView">
+
+      <!-- Tarjetas resumen (KPIs) -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-warning">
+          <div class="kpi-icon"><i data-lucide="file-clock"></i></div>
+          <div>
+            <p class="kpi-label">Comprobantes por validar</p>
+            <p class="kpi-value" id="kpiPendingReview">0</p>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-danger">
+          <div class="kpi-icon"><i data-lucide="calendar-clock"></i></div>
+          <div>
+            <p class="kpi-label">Por vencer / Vencidos</p>
+            <p class="kpi-value" id="kpiDueSoon">0</p>
+          </div>
+        </div>
+
+        <div class="kpi-card kpi-success">
+          <div class="kpi-icon"><i data-lucide="badge-check"></i></div>
+          <div>
+            <p class="kpi-label">Validado en el periodo</p>
+            <p class="kpi-value" id="kpiCollectedMonth">$0</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de filtros y búsqueda -->
+      <div class="payments-toolbar">
+        <div class="filter-pills" id="landlordFilterPills">
+          <button type="button" class="filter-pill active" data-status="todos">Todos</button>
+          <button type="button" class="filter-pill" data-status="en_revision">Por validar</button>
+          <button type="button" class="filter-pill" data-status="por_vencer">Por vencer</button>
+          <button type="button" class="filter-pill" data-status="vencido">Vencidos</button>
+          <button type="button" class="filter-pill" data-status="aprobado">Aprobados</button>
+          <button type="button" class="filter-pill" data-status="rechazado">Rechazados</button>
+        </div>
+
+        <div class="search-wrapper payments-search">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="search" id="landlordSearch" class="search-input" placeholder="Buscar inmueble o inquilino…" autocomplete="off">
+        </div>
+      </div>
+
+      <!-- Lista de periodos del arrendador -->
+      <div class="payments-list" id="landlordList"></div>
+
+      <div class="empty-state" id="landlordEmpty" hidden>
+        <i data-lucide="wallet" class="empty-icon"></i>
+        <p class="empty-title">Sin registros en esta categoría</p>
+        <p class="empty-sub">Cuando tus inquilinos tengan periodos activos o suban comprobantes aparecerán aquí.</p>
+      </div>
+    </section>
+
+    <!-- ========================================================
+         VISTA 2: INQUILINO (Alertas, pendientes e historial)
+         ======================================================== -->
+    <section id="tenantView" hidden>
+
+      <!-- Banner de notificación automática -->
+      <div class="tenant-alert-banner" id="tenantAlertBanner" hidden>
+        <div class="alert-banner-icon">
+          <i data-lucide="bell-ring"></i>
+        </div>
+        <div class="alert-banner-content">
+          <p class="alert-banner-title">Tienes pagos pendientes de atención</p>
+          <p class="alert-banner-text" id="tenantAlertText"></p>
+        </div>
+      </div>
+
+      <!-- Bloque 1: Pagos pendientes y en revisión -->
+      <div class="tenant-group" id="tenantPendingBlock" hidden>
+        <div class="tenant-group-header">
+          <h3 class="tenant-group-title">
+            <i data-lucide="clock"></i>
+            <span>Pagos pendientes y en revisión</span>
+          </h3>
+          <span class="tenant-group-count" id="tenantPendingCount">0</span>
+        </div>
+
+        <div class="payments-list" id="tenantPendingList"></div>
+
+        <!-- Se muestra si ya pagó todo y solo tiene historial -->
+        <div class="tenant-all-clear" id="tenantAllClear" hidden>
+          <i data-lucide="check-circle-2"></i>
+          <span>Estás al corriente. No tienes pagos pendientes por ahora.</span>
+        </div>
+      </div>
+
+      <!-- Bloque 2: Historial de meses aprobados -->
+      <div class="tenant-group tenant-history-group" id="tenantHistoryBlock" hidden>
+        <div class="tenant-group-header">
+          <h3 class="tenant-group-title">
+            <i data-lucide="history"></i>
+            <span>Historial de pagos aprobados</span>
+          </h3>
+          <span class="tenant-group-count history" id="tenantHistoryCount">0</span>
+        </div>
+
+        <div class="payments-list history-list" id="tenantHistoryList"></div>
+      </div>
+
+      <!-- Estado vacío general (si no tiene ninguna renta asignada) -->
+      <div class="empty-state" id="tenantEmpty" hidden>
+        <i data-lucide="receipt" class="empty-icon"></i>
+        <p class="empty-title">No tienes rentas asignadas</p>
+        <p class="empty-sub">Cuando un arrendador registre tu correo en un inmueble, aquí verás tus fechas de pago y podrás subir tus comprobantes.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Modal 1: Subir Comprobante (Inquilino) ──────────────── -->
+  <div class="modal-overlay" id="modalUploadReceipt" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="uploadModalTitle">Subir Comprobante de Transferencia</h3>
+        <button type="button" class="modal-close" id="uploadModalClose" aria-label="Cerrar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <form id="uploadReceiptForm" class="modal-form" novalidate>
+        <input type="hidden" id="uploadPaymentId">
+
+        <!-- Resumen del periodo -->
+        <div class="payment-modal-summary">
+          <div>
+            <p class="summary-prop" id="uploadSummaryProp">—</p>
+            <p class="summary-period" id="uploadSummaryPeriod">—</p>
+          </div>
+          <p class="summary-amount" id="uploadSummaryAmount">$0</p>
+        </div>
+
+        <p class="transfer-hint">
+          <i data-lucide="info"></i>
+          Realiza la transferencia desde tu banca en línea a la cuenta acordada con tu arrendador y sube la captura o comprobante aquí.
+        </p>
+
+        <!-- Selector de imagen del comprobante -->
+        <div class="form-group">
+          <label>Comprobante de transferencia (Imagen) *</label>
+          <label for="receiptFileInput" class="receipt-dropzone" id="receiptDropzone">
+            <i data-lucide="upload-cloud"></i>
+            <span>Seleccionar imagen del comprobante</span>
+            <small>PNG, JPG o WebP</small>
+          </label>
+          <input type="file" id="receiptFileInput" accept="image/*" hidden>
+
+          <div class="receipt-preview-box" id="receiptPreviewBox" hidden>
+            <img id="receiptPreviewImg" src="" alt="Vista previa del comprobante">
+            <button type="button" class="receipt-remove-btn" id="btnRemoveReceiptFile" aria-label="Quitar imagen">
+              <i data-lucide="trash-2"></i> Cambiar imagen
+            </button>
+          </div>
+          <span class="error-message" id="receiptFileError"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="receiptRefInput">Folio o clave de rastreo (Opcional)</label>
+          <input type="text" id="receiptRefInput" placeholder="Ej. SPEI-9482014 o últimos 6 dígitos">
+        </div>
+
+        <div class="form-group">
+          <label for="receiptNotesInput">Comentario para el arrendador (Opcional)</label>
+          <textarea id="receiptNotesInput" rows="2" placeholder="Ej. Transferencia realizada desde BBVA a las 14:30"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="uploadModalCancel">Cancelar</button>
+          <button type="submit" class="btn-submit" id="uploadSubmitBtn">Enviar Comprobante</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Modal 2: Revisar y Validar Comprobante (Arrendador) ─── -->
+  <div class="modal-overlay" id="modalReviewReceipt" hidden>
+    <div class="modal modal-review" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="reviewModalTitle">Validación de Comprobante</h3>
+        <button type="button" class="modal-close" id="reviewModalClose" aria-label="Cerrar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <input type="hidden" id="reviewPaymentId">
+
+      <div class="review-layout">
+        <!-- Columna izquierda: Imagen del comprobante -->
+        <div class="review-image-col">
+          <div class="review-img-wrapper" id="btnZoomReceipt" title="Clic para ampliar">
+            <img id="reviewReceiptImg" src="" alt="Comprobante de transferencia">
+            <span class="zoom-pill"><i data-lucide="zoom-in"></i> Ampliar</span>
+          </div>
+        </div>
+
+        <!-- Columna derecha: Datos y decisión -->
+        <div class="review-info-col">
+          <div class="review-meta-header">
+            <span class="payment-status-badge" id="reviewStatusBadge">—</span>
+            <p class="review-amount" id="reviewSummaryAmount">$0</p>
+          </div>
+
+          <div class="review-data-list">
+            <div class="review-data-row">
+              <span>Inmueble</span>
+              <strong id="reviewSummaryProp">—</strong>
+            </div>
+            <div class="review-data-row">
+              <span>Inquilino</span>
+              <strong id="reviewSummaryTenant">—</strong>
+            </div>
+            <div class="review-data-row">
+              <span>Periodo</span>
+              <strong id="reviewSummaryPeriod">—</strong>
+            </div>
+            <div class="review-data-row">
+              <span>Referencia / Folio</span>
+              <strong id="reviewSummaryRef">Sin referencia</strong>
+            </div>
+            <div class="review-data-row">
+              <span>Fecha de envío</span>
+              <strong id="reviewSummaryDate">—</strong>
+            </div>
+            <div class="review-data-row" id="reviewNotesRow" hidden>
+              <span>Comentario</span>
+              <strong id="reviewSummaryNotes">—</strong>
+            </div>
+          </div>
+
+          <!-- Botones de validación (solo si está en_revision) -->
+          <div class="review-decision-actions" id="reviewActionButtons">
+            <button type="button" class="btn-approve" id="btnApprovePayment">
+              <i data-lucide="check-circle-2"></i> Aprobar pago
+            </button>
+            <button type="button" class="btn-reject-outline" id="btnShowRejectBox">
+              <i data-lucide="x-circle"></i> Rechazar comprobante
+            </button>
+          </div>
+
+          <!-- Caja de motivo de rechazo -->
+          <div class="reject-reason-box" id="rejectReasonBox" hidden>
+            <label for="rejectReasonInput">Motivo del rechazo *</label>
+            <textarea id="rejectReasonInput" rows="3" placeholder="Ej. El monto no coincide o la transferencia aún no se refleja en la cuenta."></textarea>
+            <span class="error-message" id="rejectReasonError"></span>
+            <div class="reject-reason-actions">
+              <button type="button" class="btn-secondary" id="btnCancelReject">Volver</button>
+              <button type="button" class="btn-danger" id="btnConfirmReject">Confirmar rechazo</button>
+            </div>
+          </div>
+
+          <!-- Nota de solo lectura si ya fue validado o rechazado -->
+          <div class="review-readonly-note" id="reviewReadonlyNote" hidden></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal 3: Visor Lightbox ─────────────────────────────── -->
+  <div class="modal-overlay" id="lightboxModal" hidden>
+    <div class="lightbox-content">
+      <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Cerrar imagen">
+        <i data-lucide="x"></i>
+      </button>
+      <img id="lightboxImage" src="" alt="Comprobante ampliado">
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script type="module" src="../scripts/payments.js"></script>
+</body>
+
+</html>
