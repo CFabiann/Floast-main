@@ -16,6 +16,46 @@ import { getUserPlan, canAddProperty } from "./planService.js";
 import { renderPlanBadge, showLimitModal } from "./planGate.js";
 import { uploadImageToCloud, MAX_PHOTOS } from "./imageService.js";
 
+// ── Lógica del Mapa (Leaflet) ──────────────────────────────────
+let pickerMap = null;
+let pickerMarker = null;
+
+function initMapPicker() {
+  const defaultLat = 17.5500;
+  const defaultLng = -99.5000;
+
+  if (!pickerMap) {
+    pickerMap = L.map('mapPicker').setView([defaultLat, defaultLng], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(pickerMap);
+
+    pickerMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(pickerMap);
+
+    pickerMarker.on('dragend', function () {
+      const position = pickerMarker.getLatLng();
+      document.getElementById('latInput').value = position.lat;
+      document.getElementById('lngInput').value = position.lng;
+    });
+
+    pickerMap.on('click', function (e) {
+      pickerMarker.setLatLng(e.latlng);
+      document.getElementById('latInput').value = e.latlng.lat;
+      document.getElementById('lngInput').value = e.latlng.lng;
+    });
+  } else {
+    pickerMap.setView([defaultLat, defaultLng], 14);
+    pickerMarker.setLatLng([defaultLat, defaultLng]);
+    document.getElementById('latInput').value = "";
+    document.getElementById('lngInput').value = "";
+  }
+
+  // Recalcular tamaño después de que se despliegue el modal
+  setTimeout(() => {
+    pickerMap.invalidateSize();
+  }, 300);
+}
+
 // ── Auth ──────────────────────────────────────────────────────
 onAuthChange(async (user) => {
   if (!user) {
@@ -23,7 +63,6 @@ onAuthChange(async (user) => {
     return;
   }
 
-  // Intentar cargar perfil completo desde Firestore
   try {
     const { db } = await import("./firebase.js");
     const { doc, getDoc } =
@@ -86,9 +125,6 @@ function updateHeaderUser(user) {
 // ── DOM ───────────────────────────────────────────────────────
 const grid = document.getElementById("propertiesGrid");
 
-// ── Cerrar sesión: ahora vive en el menú de usuario (userMenu.js) ──
-
-// ── Avatar → modal de perfil ──────────────────────────────────
 document.getElementById("avatarBtn").addEventListener("click", () => {
   const storedUser = JSON.parse(sessionStorage.getItem("floast_user") || "{}");
   openProfileModal(storedUser, (updatedUser) => {
@@ -101,7 +137,6 @@ const btnNew = document.getElementById("btnNewProperty");
 const btnEmptyNew = document.getElementById("btnEmptyNew");
 const searchInput = document.getElementById("searchInput");
 
-// Modal propiedad
 const modalProperty = document.getElementById("modalProperty");
 const modalTitle = document.getElementById("modalTitle");
 const modalClose = document.getElementById("modalClose");
@@ -110,7 +145,6 @@ const propertyForm = document.getElementById("propertyForm");
 const propIdInput = document.getElementById("propertyId");
 const propStepsIndicator = document.getElementById("propStepsIndicator");
 
-// Paso 1
 const propStep1 = document.getElementById("propStep1");
 const typeVivienda = document.getElementById("typeVivienda");
 const typeEdificio = document.getElementById("typeEdificio");
@@ -119,14 +153,12 @@ const buildingNormal = document.getElementById("buildingNormal");
 const buildingHibrido = document.getElementById("buildingHibrido");
 const step1Next = document.getElementById("step1Next");
 
-// Paso 2
 const propStep2 = document.getElementById("propStep2");
 const rentCompleto = document.getElementById("rentCompleto");
 const rentIndividual = document.getElementById("rentIndividual");
 const step2Back = document.getElementById("step2Back");
 const step2Next = document.getElementById("step2Next");
 
-// Paso 3
 const propStep3 = document.getElementById("propStep3");
 const propName = document.getElementById("propName");
 const propLocation = document.getElementById("propLocation");
@@ -141,12 +173,10 @@ const propLocalCount = document.getElementById("propLocalCount");
 const step3Back = document.getElementById("step3Back");
 const modalSubmit = document.getElementById("modalSubmit");
 
-// Controles de fotos (Nueva propiedad)
 const newPropPhotosInput = document.getElementById("newPropPhotosInput");
 const newPropPhotosPreview = document.getElementById("newPropPhotosPreview");
 const newPropPhotosError = document.getElementById("newPropPhotosError");
 
-// Paso edición
 const propStepEdit = document.getElementById("propStepEdit");
 const editPropName = document.getElementById("editPropName");
 const editPropLocation = document.getElementById("editPropLocation");
@@ -160,26 +190,22 @@ const editLocalGroup = document.getElementById("editLocalGroup");
 const editPropLocalCount = document.getElementById("editPropLocalCount");
 const editSubmit = document.getElementById("editSubmit");
 
-// Controles de fotos (Editar propiedad)
 const editPropPhotosInput = document.getElementById("editPropPhotosInput");
 const editPropPhotosPreview = document.getElementById("editPropPhotosPreview");
 const editPropPhotosError = document.getElementById("editPropPhotosError");
 
-// Modal eliminar
 const modalDelete = document.getElementById("modalDelete");
 const deleteClose = document.getElementById("deleteClose");
 const deleteCancel = document.getElementById("deleteCancel");
 const deleteConfirm = document.getElementById("deleteConfirm");
 const deletePropName = document.getElementById("deletePropName");
 
-// ── Estado del formulario de nueva propiedad y fotos ──────────
 let formState = { type: null, buildingType: null, rentMode: null };
 let allProperties = [];
 let deleteTargetId = null;
 let tempNewPropPhotos = [];
 let tempEditPropPhotos = [];
 
-// ── Iconos por tipo ───────────────────────────────────────────
 const TYPE_ICONS = { vivienda: "house", edificio: "building-2" };
 const TYPE_LABELS = { vivienda: "Vivienda", edificio: "Edificio" };
 const RENT_LABELS = { completo: "Completo", individual: "Por unidades" };
@@ -246,8 +272,8 @@ function buildCard(prop, index) {
         <div class="card-actions">
           <button class="card-btn edit-btn" data-id="${prop.id}" title="Editar"><i data-lucide="pencil"></i></button>
           ${isDisabled
-            ? `<button class="card-btn delete-btn" data-id="${prop.id}" title="Habilitar"><i data-lucide="rotate-ccw"></i></button>`
-            : `<button class="card-btn danger delete-btn" data-id="${prop.id}" title="Deshabilitar"><i data-lucide="eye-off"></i></button>`}
+      ? `<button class="card-btn delete-btn" data-id="${prop.id}" title="Habilitar"><i data-lucide="rotate-ccw"></i></button>`
+      : `<button class="card-btn danger delete-btn" data-id="${prop.id}" title="Deshabilitar"><i data-lucide="eye-off"></i></button>`}
         </div>
       </div>
     </div>
@@ -370,7 +396,6 @@ function openNewModal() {
   propertyForm.reset();
   formState = { type: null, buildingType: null, rentMode: null };
 
-  // Limpiar fotos temporales
   tempNewPropPhotos = [];
   if (newPropPhotosError) newPropPhotosError.textContent = "";
   renderPhotoPreviews(tempNewPropPhotos, newPropPhotosPreview, newPropPhotosError);
@@ -392,6 +417,9 @@ function openNewModal() {
 
   modalTitle.textContent = "Nueva Propiedad";
   showModal(modalProperty);
+
+  // INICIALIZACIÓN DEL MAPA AL ABRIR EL MODAL
+  initMapPicker();
 }
 
 // Paso 1: selección de tipo
@@ -442,7 +470,7 @@ step1Next.addEventListener("click", () => {
     hideModal(modalProperty);
     showLimitModal(
       formState.type,
-      () => {},
+      () => { },
       () => {
         renderPlanBadge();
         openNewModal();
@@ -487,6 +515,13 @@ step2Next.addEventListener("click", () => {
   );
 
   goToStep(3);
+
+
+  if (pickerMap) {
+    setTimeout(() => {
+      pickerMap.invalidateSize();
+    }, 100);
+  }
 });
 
 // Paso 3: datos
@@ -543,6 +578,10 @@ propertyForm.addEventListener("submit", async (e) => {
   modalSubmit.disabled = true;
   modalSubmit.textContent = "Subiendo fotos y guardando…";
 
+  // LECTURA DE COORDENADAS DEL MAPA
+  let mapLat = parseFloat(document.getElementById('latInput').value);
+  let mapLng = parseFloat(document.getElementById('lngInput').value);
+
   try {
     const uploadedImages = await uploadPhotoBatch(tempNewPropPhotos);
 
@@ -566,11 +605,13 @@ propertyForm.addEventListener("submit", async (e) => {
         petsAllowed: document.getElementById("propPets").checked,
         childrenAllowed: document.getElementById("propChildren").checked,
       },
-      // El backend y el explorador esperan una lista: ["internet", "agua"]
       amenities: [
         ...(document.getElementById("propWifi").checked ? ["internet"] : []),
         ...(document.getElementById("propWater").checked ? ["agua"] : []),
       ],
+      // SE ENVÍAN LAT Y LNG AL BACKEND
+      lat: isNaN(mapLat) ? null : mapLat,
+      lng: isNaN(mapLng) ? null : mapLng
     };
 
     const newProp = await addProperty(data);
@@ -668,7 +709,6 @@ function openEditModal(prop) {
   editPropLocation.value = prop.location;
   editPropStatus.value = prop.status;
 
-  // Con inquilino registrado el estado es forzosamente "rentada"
   const tieneInquilino = !!prop.tenant?.name?.trim();
   editPropStatus.disabled = tieneInquilino;
   if (tieneInquilino) editPropStatus.value = "rentada";
@@ -691,7 +731,6 @@ function openEditModal(prop) {
   editLocalGroup.hidden = !isHibrido;
   editPropLocalCount.value = isHibrido ? prop.localCount || "" : "";
 
-  // Cargar fotos existentes de la propiedad en el modal de edición
   tempEditPropPhotos = Array.isArray(prop.images) ? [...prop.images] : [];
   if (editPropPhotosError) editPropPhotosError.textContent = "";
   renderPhotoPreviews(
@@ -773,7 +812,6 @@ modalProperty.addEventListener("click", (e) => {
 });
 
 // ── Modal deshabilitar / habilitar ────────────────────────────
-// Los inmuebles NUNCA se eliminan: solo se deshabilitan (y se pueden volver a habilitar).
 let statusModalMode = "disable";
 
 function openDeleteModal(prop) {
