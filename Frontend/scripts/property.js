@@ -217,6 +217,7 @@ async function init() {
 
     renderHeader(currentProp);
     renderContent(currentProp, currentUnits);
+    renderContactCard(currentProp);
     await loadPropertyReviews(propId);
     lucide.createIcons();
 
@@ -224,6 +225,41 @@ async function init() {
     console.error("Error cargando propiedad:", err);
     loadingScreen.hidden = true;
     propMain.hidden = false;
+  }
+}
+
+// ── Tarjeta de Contacto del Arrendador ────────────────────────
+function renderContactCard(prop) {
+  const contactCard = document.getElementById("contactCard");
+  if (!contactCard) return;
+
+  if (prop.contactPhone) {
+    contactCard.hidden = false;
+
+    const phoneEl = document.getElementById("propDetailPhone");
+    if (phoneEl) phoneEl.textContent = prop.contactPhone;
+
+    // Limpia espacios o guiones para armar los enlaces
+    const cleanPhone = prop.contactPhone.replace(/\D/g, "");
+    const waMessage = encodeURIComponent(`Hola, vi tu inmueble "${prop.name}" en Floast y me interesa.`);
+
+    const waBtn = document.getElementById("btnWhatsappContact");
+    if (waBtn) waBtn.href = `https://wa.me/52${cleanPhone}?text=${waMessage}`;
+
+    const callBtn = document.getElementById("btnCallContact");
+    if (callBtn) callBtn.href = `tel:${cleanPhone}`;
+
+    const secEl = document.getElementById("propDetailSecondaryPhone");
+    if (secEl) {
+      if (prop.secondaryPhone) {
+        secEl.textContent = `Tel. secundario: ${prop.secondaryPhone}`;
+        secEl.hidden = false;
+      } else {
+        secEl.hidden = true;
+      }
+    }
+  } else {
+    contactCard.hidden = true;
   }
 }
 
@@ -549,11 +585,11 @@ function bindDetailActions(container, unit, isSingle) {
   container.querySelectorAll("[data-action='edit-unit']").forEach(btn => {
     btn.addEventListener("click", () => openEditUnitModal(unit));
   });
-  
+
   container.querySelectorAll("[data-action='edit-prop']").forEach(btn => {
     btn.addEventListener("click", () => openEditPropModal());
   });
-  
+
   container.querySelectorAll("[data-action='edit-tenant-single']").forEach(btn => {
     btn.addEventListener("click", () => openEditTenantSingleModal());
   });
@@ -670,6 +706,11 @@ function openEditPropModal() {
   if (eLoc) eLoc.value = currentProp.location || "";
   if (eStatus) eStatus.value = currentProp.status || "disponible";
 
+  const ePhone = document.getElementById("ePropContactPhone");
+  const eSecPhone = document.getElementById("ePropSecondaryPhone");
+  if (ePhone) ePhone.value = currentProp.contactPhone || "";
+  if (eSecPhone) eSecPhone.value = currentProp.secondaryPhone || "";
+
   // Con inquilino registrado el estado es forzosamente "rentada"
   const statusHint = document.getElementById("ePropStatusHint");
   const tieneInquilino = !!currentProp.tenant?.name?.trim();
@@ -729,7 +770,9 @@ editPropForm.addEventListener("submit", async e => {
       location: document.getElementById("ePropLocation").value.trim(),
       status: document.getElementById("ePropStatus").value,
       description: document.getElementById("ePropDescription").value.trim(),
-      images: uploadedImages
+      images: uploadedImages,
+      contactPhone: document.getElementById("ePropContactPhone")?.value.trim() || "",
+      secondaryPhone: document.getElementById("ePropSecondaryPhone")?.value.trim() || "",
     };
 
     if (currentProp.rentMode === "completo") {
@@ -747,6 +790,7 @@ editPropForm.addEventListener("submit", async e => {
     } else if (activeUnitId) {
       selectUnit(activeUnitId);
     }
+    renderContactCard(currentProp);
     lucide.createIcons();
     hideModal(modalEditProp);
   } catch (err) {
@@ -794,7 +838,7 @@ function openEditUnitModal(unit) {
   document.getElementById("eUnitPrice").value = unit.price || "";
   document.getElementById("eUnitArea").value = unit.area || "";
   document.getElementById("eUnitDesc").value = unit.description || "";
-  
+
   // Reseteamos inquilino en este modal para no crear conflictos
   document.getElementById("eTenantName").value = unit.tenant?.name || "";
   document.getElementById("eTenantPhone").value = unit.tenant?.phone || "";
@@ -809,7 +853,7 @@ function openEditUnitModal(unit) {
   tempUnitPhotos = Array.isArray(unit.images) ? [...unit.images] : [];
   if (eUnitPhotosError) eUnitPhotosError.textContent = "";
   renderPhotoPreviews(tempUnitPhotos, eUnitPhotosPreview, eUnitPhotosError);
-  
+
   showModal(modalEditUnit);
 }
 
@@ -1081,7 +1125,7 @@ async function loadPropertyReviews(id) {
 
   if (avgEl) avgEl.textContent = data.averageRating > 0 ? Number(data.averageRating).toFixed(1) : "—";
   if (countEl) countEl.textContent = `(${data.totalReviews || 0} opiniones)`;
-  
+
   if (starsEl) {
     starsEl.innerHTML = "";
     const fullStars = Math.round(data.averageRating || 0);
@@ -1101,11 +1145,11 @@ async function loadPropertyReviews(id) {
       data.content.forEach(rev => {
         const card = document.createElement("div");
         card.className = "review-card";
-        
+
         let tagsHtml = "";
         if (rev.tags && rev.tags.length > 0) {
-          tagsHtml = `<div class="review-tags-display">` + 
-            rev.tags.map(t => `<span class="review-tag-chip">${t}</span>`).join("") + 
+          tagsHtml = `<div class="review-tags-display">` +
+            rev.tags.map(t => `<span class="review-tag-chip">${t}</span>`).join("") +
             `</div>`;
         }
 

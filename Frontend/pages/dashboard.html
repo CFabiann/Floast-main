@@ -167,7 +167,7 @@
               <span class="error-message" id="propLocationError"></span>
             </div>
 
-           
+
             <div style="margin-top: 15px; grid-column: 1 / -1; width: 100%;">
               <label style="font-size: 0.85rem; color: #aaa;">Ubicación exacta en el mapa (Arrastra el pin)</label>
 
@@ -235,6 +235,17 @@
           </div>
 
           <div class="form-group">
+            <label for="propContactPhone">TELÉFONO DE CONTACTO (WHATSAPP) *</label>
+            <input type="tel" id="propContactPhone" placeholder="Ej. 7471234567" maxlength="15">
+            <span class="error-msg" id="propContactPhoneError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="propSecondaryPhone">TELÉFONO SECUNDARIO (OPCIONAL)</label>
+            <input type="tel" id="propSecondaryPhone" placeholder="Ej. 7479876543" maxlength="15">
+          </div>
+
+          <div class="form-group">
             <label for="propDescription">Descripción general</label>
             <textarea id="propDescription" rows="3"
               placeholder="Describe el inmueble: número de habitaciones, baños, áreas comunes, etc."></textarea>
@@ -298,6 +309,16 @@
             </select>
             <small id="editPropStatusHint" hidden
               style="color:var(--color-text-muted);font-size:.72rem;margin-top:.35rem;display:block;"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="editPropContactPhone">TELÉFONO DE CONTACTO (WHATSAPP) *</label>
+            <input type="tel" id="editPropContactPhone" placeholder="Ej. 7471234567" maxlength="15" required>
+          </div>
+
+          <div class="form-group">
+            <label for="editPropSecondaryPhone">TELÉFONO SECUNDARIO (OPCIONAL)</label>
+            <input type="tel" id="editPropSecondaryPhone" placeholder="Ej. 7479876543" maxlength="15">
           </div>
           <div class="form-group">
             <label for="editPropDescription">Descripción general</label>

@@ -516,7 +516,6 @@ step2Next.addEventListener("click", () => {
 
   goToStep(3);
 
-
   if (pickerMap) {
     setTimeout(() => {
       pickerMap.invalidateSize();
@@ -609,9 +608,10 @@ propertyForm.addEventListener("submit", async (e) => {
         ...(document.getElementById("propWifi").checked ? ["internet"] : []),
         ...(document.getElementById("propWater").checked ? ["agua"] : []),
       ],
-      // SE ENVÍAN LAT Y LNG AL BACKEND
       lat: isNaN(mapLat) ? null : mapLat,
-      lng: isNaN(mapLng) ? null : mapLng
+      lng: isNaN(mapLng) ? null : mapLng,
+      contactPhone: document.getElementById("propContactPhone")?.value.trim() || "",
+      secondaryPhone: document.getElementById("propSecondaryPhone")?.value.trim() || null
     };
 
     const newProp = await addProperty(data);
@@ -692,6 +692,14 @@ function validateStep3() {
     newPropPhotosError.textContent = "";
   }
 
+  const phoneInput = document.getElementById("propContactPhone");
+  if (!phoneInput?.value.trim()) {
+    setErr("propContactPhone", "propContactPhoneError", "Ingresa un teléfono de contacto.");
+    valid = false;
+  } else {
+    clearErr("propContactPhone", "propContactPhoneError");
+  }
+
   return valid;
 }
 
@@ -708,6 +716,11 @@ function openEditModal(prop) {
   editPropName.value = prop.name;
   editPropLocation.value = prop.location;
   editPropStatus.value = prop.status;
+
+  const editPhone = document.getElementById("editPropContactPhone");
+  const editSecPhone = document.getElementById("editPropSecondaryPhone");
+  if (editPhone) editPhone.value = prop.contactPhone || "";
+  if (editSecPhone) editSecPhone.value = prop.secondaryPhone || "";
 
   const tieneInquilino = !!prop.tenant?.name?.trim();
   editPropStatus.disabled = tieneInquilino;
@@ -779,6 +792,8 @@ async function handleEdit() {
       habCount: Number(editPropHabCount.value) || 0,
       localCount: isHibrido ? Number(editPropLocalCount.value) || 0 : 0,
       images: uploadedImages,
+      contactPhone: document.getElementById("editPropContactPhone")?.value.trim() || "",
+      secondaryPhone: document.getElementById("editPropSecondaryPhone")?.value.trim() || "",
     };
 
     const updatedProp = await updateProperty(id, data, user.uid);
