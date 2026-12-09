@@ -1,69 +1,70 @@
 // ============================================================
 //  FLOAST — planGate.js
-//  Modal de límite de plan y gestión del banner Spark/Sparkle
+//  Badge de plan en header + Modal de límite alcanzado + Toast
 // ============================================================
 
-import { PLANS, getUserPlan, setUserPlan } from "./planService.js";
+import { PLANS, getUserPlan } from "./planService.js";
 
-// ── Banner en el header ───────────────────────────────────────
+// ── Badge interactivo en el header (abre plans.html) ──────────
 export function renderPlanBadge() {
-  const plan     = getUserPlan();
-  const planInfo = PLANS[plan];
+  const plan = getUserPlan();
+  const planInfo = PLANS[plan] || PLANS.spark;
 
-  // Si ya existe, actualizarlo
   let badge = document.getElementById("planBadge");
   if (!badge) {
-    badge = document.createElement("div");
+    badge = document.createElement("a");
     badge.id = "planBadge";
-    // Insertar dentro de .header-user, justo después del bloque de nombre/rol
+    badge.href = "plans.html";
     const userInfo = document.querySelector(".header-user-info");
     if (userInfo) userInfo.insertAdjacentElement("afterend", badge);
   }
 
-  badge.className   = `plan-badge plan-badge--${plan}`;
-  badge.innerHTML   = `
+  badge.title =
+    plan === "spark"
+      ? "Plan Spark · Ver planes y mejorar"
+      : "Plan Sparkle Pro · Administrar plan";
+  badge.className = `plan-badge plan-badge--${plan}`;
+  badge.innerHTML = `
     <i data-lucide="${planInfo.icon}" class="plan-badge-icon"></i>
     <span>${planInfo.name}</span>
   `;
 
-  lucide.createIcons();
+  if (typeof lucide !== "undefined") lucide.createIcons();
 }
 
 // ── Modal de límite alcanzado ─────────────────────────────────
-export function showLimitModal(type, onContinueFree, onUpgrade) {
-  // Eliminar si ya existe
+// reason: "add" (crear nueva) | "enable" (rehabilitar deshabilitada)
+export function showLimitModal(type, onContinueFree, _onUpgrade, reason = "add") {
   const existing = document.getElementById("limitModal");
   if (existing) existing.remove();
 
-  const typeLabel = type === "vivienda" ? "viviendas" : "edificios";
-  const limit     = PLANS.spark.limits[type];
+  const normalizedType = type === "edificio" ? "edificio" : "vivienda";
+  const singularLabel =
+    normalizedType === "vivienda" ? "vivienda activa" : "edificio activo";
+  const limit = PLANS.spark.limits[normalizedType];
+
+  const descText =
+    reason === "enable"
+      ? `Ya tienes <strong>${limit} ${singularLabel}</strong> en el plan gratuito. Para habilitar otra al mismo tiempo, deshabilita la actual o pásate a <strong>Sparkle</strong>.`
+      : `Alcanzaste el límite de <strong>${limit} ${singularLabel}</strong> del plan gratuito. Actualiza a <strong>Sparkle</strong> para registrar inmuebles sin límite.`;
 
   const overlay = document.createElement("div");
-  overlay.id        = "limitModal";
+  overlay.id = "limitModal";
   overlay.className = "modal-overlay";
   overlay.innerHTML = `
-    <div class="modal limit-modal" role="dialog" aria-modal="true">
+    <div class="modal limit-modal" role="dialog" aria-modal="true" aria-labelledby="limitModalTitle">
 
-      <!-- Icono decorativo -->
       <div class="limit-icon-wrap">
         <div class="limit-icon-ring">
           <i data-lucide="zap" class="limit-icon"></i>
         </div>
       </div>
 
-      <!-- Texto -->
       <div class="limit-content">
-        <h3 class="limit-title">Límite del plan Spark alcanzado</h3>
-        <p class="limit-desc">
-          Has registrado el máximo de
-          <strong>${limit} ${typeLabel}</strong>
-          que permite el plan gratuito.
-          Actualiza a <strong>Sparkle</strong> para agregar inmuebles sin límite
-          y desbloquear todas las funciones.
-        </p>
+        <h3 class="limit-title" id="limitModalTitle">Límite del plan Spark alcanzado</h3>
+        <p class="limit-desc">${descText}</p>
       </div>
 
-      <!-- Comparativa de planes -->
       <div class="plan-compare">
         <div class="plan-compare-col plan-compare-col--spark">
           <div class="plan-compare-header">
@@ -72,47 +73,50 @@ export function showLimitModal(type, onContinueFree, onUpgrade) {
             <span class="plan-compare-label">Actual</span>
           </div>
           <ul class="plan-compare-list">
-            <li><i data-lucide="check"></i>Hasta 3 viviendas</li>
-            <li><i data-lucide="check"></i>Hasta 3 edificios</li>
-            <li><i data-lucide="x" class="icon-no"></i>Propiedades ilimitadas</li>
-            <li><i data-lucide="x" class="icon-no"></i>Reportes avanzados</li>
+            <li><i data-lucide="check"></i>1 vivienda activa</li>
+            <li><i data-lucide="check"></i>1 edificio activo</li>
+            <li><i data-lucide="x" class="icon-no"></i>Inmuebles ilimitados</li>
+            <li><i data-lucide="x" class="icon-no"></i>Insignia Pro</li>
           </ul>
         </div>
         <div class="plan-compare-col plan-compare-col--sparkle">
           <div class="plan-compare-header">
             <i data-lucide="sparkles"></i>
             <span>Sparkle</span>
-            <span class="plan-compare-label plan-compare-label--pro">Pro</span>
+            <span class="plan-compare-label plan-compare-label--pro">$${PLANS.sparkle.priceMonthly}/mes</span>
           </div>
           <ul class="plan-compare-list">
-            <li><i data-lucide="check"></i>Hasta 3 viviendas</li>
-            <li><i data-lucide="check"></i>Hasta 3 edificios</li>
-            <li><i data-lucide="check"></i>Propiedades ilimitadas</li>
-            <li><i data-lucide="check"></i>Reportes avanzados</li>
+            <li><i data-lucide="check"></i>Viviendas ilimitadas</li>
+            <li><i data-lucide="check"></i>Edificios ilimitados</li>
+            <li><i data-lucide="check"></i>Insignia Pro en Explorar</li>
+            <li><i data-lucide="check"></i>Soporte prioritario</li>
           </ul>
         </div>
       </div>
 
-      <!-- Acciones -->
       <div class="limit-actions">
-        <button class="btn-secondary limit-btn-free" id="limitKeepFree">
-          Continuar con Spark
+        <button type="button" class="btn-secondary limit-btn-free" id="limitKeepFree">
+          Seguir en Spark
         </button>
-        <button class="btn-upgrade" id="limitUpgrade">
+        <button type="button" class="btn-upgrade" id="limitUpgrade">
           <i data-lucide="sparkles"></i>
           Cambiar a Sparkle
         </button>
       </div>
+
+      <a href="plans.html" class="limit-details-link">
+        Ver comparativa completa y facturación anual
+        <i data-lucide="arrow-right"></i>
+      </a>
 
     </div>
   `;
 
   document.body.appendChild(overlay);
   document.body.style.overflow = "hidden";
-  lucide.createIcons();
+  if (typeof lucide !== "undefined") lucide.createIcons();
 
-  // Cerrar al hacer clic fuera
-  overlay.addEventListener("click", e => {
+  overlay.addEventListener("click", (e) => {
     if (e.target === overlay) closeLimitModal(onContinueFree);
   });
 
@@ -120,8 +124,12 @@ export function showLimitModal(type, onContinueFree, onUpgrade) {
     closeLimitModal(onContinueFree);
   });
 
+  // Redirige siempre a la pasarela de pago (checkout.html)
   document.getElementById("limitUpgrade").addEventListener("click", () => {
-    upgradePlan(onUpgrade);
+    closeLimitModal();
+    const returnTarget =
+      reason === "add" ? "dashboard.html?action=new" : "dashboard.html";
+    window.location.href = `checkout.html?plan=sparkle_monthly&returnTo=${encodeURIComponent(returnTarget)}`;
   });
 }
 
@@ -133,43 +141,19 @@ function closeLimitModal(callback) {
   if (callback) callback();
 }
 
-// ── Subir a Sparkle ───────────────────────────────────────────
-function upgradePlan(callback) {
-  setUserPlan("sparkle");
-
-  // Animar el badge antes de cerrar
-  const badge = document.getElementById("planBadge");
-  if (badge) {
-    badge.classList.add("plan-badge--upgrading");
-    setTimeout(() => {
-      renderPlanBadge();
-      badge.classList.remove("plan-badge--upgrading");
-    }, 400);
-  } else {
-    renderPlanBadge();
-  }
-
-  closeLimitModal(callback);
-
-  // Toast de confirmación
-  showToast("¡Bienvenido a Sparkle! 🎉 Ahora puedes agregar propiedades sin límite.");
-}
-
 // ── Toast ─────────────────────────────────────────────────────
-function showToast(message) {
+export function showToast(message) {
   const existing = document.getElementById("floastToast");
   if (existing) existing.remove();
 
   const toast = document.createElement("div");
-  toast.id        = "floastToast";
+  toast.id = "floastToast";
   toast.className = "floast-toast";
   toast.textContent = message;
   document.body.appendChild(toast);
 
-  // Aparecer
   requestAnimationFrame(() => toast.classList.add("floast-toast--visible"));
 
-  // Desaparecer a los 3.5s
   setTimeout(() => {
     toast.classList.remove("floast-toast--visible");
     setTimeout(() => toast.remove(), 400);

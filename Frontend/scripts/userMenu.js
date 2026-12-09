@@ -1,16 +1,16 @@
 // ============================================================
 //  FLOAST — userMenu.js
 //  Menú de usuario compacto: avatar + nombre. Al pulsarlo se despliega
-//  una tarjeta con nombre completo, correo, estado "Sesión activa" y "Salir".
-//
-//  Uso:
-//    renderUserMenu(document.getElementById("userMenuRoot"), user, { redirectTo: "login.html" });
+//  una tarjeta con nombre completo, correo, estado "Sesión activa",
+//  acceso a "Mi Plan" y "Salir".
 // ============================================================
 
 import { logoutUser } from "./auth.js";
 
 const ICON_CHEVRON =
   '<svg class="um-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+const ICON_SPARKLES =
+  '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>';
 const ICON_LOGOUT =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>';
 
@@ -18,7 +18,6 @@ function initialOf(name) {
   return (name || "?").trim().charAt(0).toUpperCase() || "?";
 }
 
-/** Avatar: foto del catálogo si el usuario la eligió; si no, su inicial. */
 function buildAvatar(user, name, extraClass = "") {
   const el = document.createElement("span");
   el.className = `um-avatar ${extraClass}`.trim();
@@ -28,7 +27,7 @@ function buildAvatar(user, name, extraClass = "") {
     const img = document.createElement("img");
     img.alt = "";
     img.src = "../assets/resources/" + user.avatar;
-    img.onerror = () => img.remove(); // si no carga, queda la inicial
+    img.onerror = () => img.remove();
     el.appendChild(img);
   }
   return el;
@@ -45,12 +44,13 @@ export function renderUserMenu(root, user, options = {}) {
 
   const name = user.name || user.displayName || user.email || "Usuario";
   const email = user.email || "";
+  const planName = (user.plan || "spark").toLowerCase() === "sparkle" ? "Sparkle Pro" : "Spark";
   const wasOpen = root.classList.contains("open");
 
   root.innerHTML = "";
   root.classList.add("user-menu");
 
-  // ── Botón (lo único que se ve en la barra) ──
+  // ── Botón en la barra ──
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.className = "um-trigger";
@@ -96,6 +96,13 @@ export function renderUserMenu(root, user, options = {}) {
   session.className = "um-session";
   session.innerHTML = '<span class="um-session-dot"></span>Sesión activa';
 
+  const planLink = document.createElement("a");
+  planLink.href = "plans.html";
+  planLink.className = "um-item";
+  planLink.style.textDecoration = "none";
+  planLink.setAttribute("role", "menuitem");
+  planLink.innerHTML = `${ICON_SPARKLES}<span>Mi Plan (${planName})</span>`;
+
   const logout = document.createElement("button");
   logout.type = "button";
   logout.className = "um-item";
@@ -111,7 +118,7 @@ export function renderUserMenu(root, user, options = {}) {
     }
   });
 
-  dropdown.append(card, session, logout);
+  dropdown.append(card, session, planLink, logout);
   root.append(trigger, dropdown);
   root.hidden = false;
 
@@ -127,7 +134,6 @@ export function renderUserMenu(root, user, options = {}) {
   setOpen(wasOpen);
 }
 
-// Cerrar al hacer clic fuera o con Escape (se registra una sola vez)
 function closeAll(except) {
   document.querySelectorAll(".user-menu.open").forEach((menu) => {
     if (menu === except) return;

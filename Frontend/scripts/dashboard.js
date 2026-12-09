@@ -12,9 +12,54 @@ import {
 import { onAuthChange, getCurrentUser } from "./auth.js";
 import { openProfileModal } from "./profile.js";
 import { renderUserMenu } from "./userMenu.js";
-import { getUserPlan, canAddProperty } from "./planService.js";
+import {
+  getUserPlan,
+  canAddProperty,
+  canEnableProperty,
+  getPlanUsage,
+} from "./planService.js";
 import { renderPlanBadge, showLimitModal } from "./planGate.js";
 import { uploadImageToCloud, MAX_PHOTOS } from "./imageService.js";
+
+// ── Lógica del Mapa (Leaflet) ──────────────────────────────────
+let pickerMap = null;
+let pickerMarker = null;
+
+function initMapPicker() {
+  const defaultLat = 17.5500;
+  const defaultLng = -99.5000;
+
+  if (!pickerMap) {
+    pickerMap = L.map("mapPicker").setView([defaultLat, defaultLng], 14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap",
+    }).addTo(pickerMap);
+
+    pickerMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(pickerMap);
+
+    pickerMarker.on("dragend", function () {
+      const position = pickerMarker.getLatLng();
+      document.getElementById("latInput").value = position.lat;
+      document.getElementById("lngInput").value = position.lng;
+    });
+
+    pickerMap.on("click", function (e) {
+      pickerMarker.setLatLng(e.latlng);
+      document.getElementById("latInput").value = e.latlng.lat;
+      document.getElementById("lngInput").value = e.latlng.lng;
+    });
+  } else {
+    pickerMap.setView([defaultLat, defaultLng], 14);
+    pickerMarker.setLatLng([defaultLat, defaultLng]);
+    document.getElementById("latInput").value = "";
+    document.getElementById("lngInput").value = "";
+  }
+
+  // Recalcular tamaño después de que se despliegue el modal
+  setTimeout(() => {
+    pickerMap.invalidateSize();
+  }, 300);
+}
 
 // ── Auth ──────────────────────────────────────────────────────
 onAuthChange(async (user) => {
@@ -23,7 +68,6 @@ onAuthChange(async (user) => {
     return;
   }
 
-  // Intentar cargar perfil completo desde Firestore
   try {
     const { db } = await import("./firebase.js");
     const { doc, getDoc } =
@@ -48,10 +92,12 @@ onAuthChange(async (user) => {
 
 function updateHeaderUser(user) {
   renderUserMenu(document.getElementById("userMenuRoot"), user, { redirectTo: "login.html" });
+  renderPlanBadge();
+
   const name = user.name || user.displayName || user.email || "Usuario";
   document.getElementById("userName").textContent = name;
   document.getElementById("avatarInitials").textContent = getInitials(name);
-  const userPlan = user.plan ? user.plan.toUpperCase() : "SPARK";
+  const userPlan = getUserPlan(user).toUpperCase();
 
   document.getElementById("userRole").textContent =
     `Plan ${userPlan} · Gestión de Propiedades`;
@@ -86,9 +132,6 @@ function updateHeaderUser(user) {
 // ── DOM ───────────────────────────────────────────────────────
 const grid = document.getElementById("propertiesGrid");
 
-// ── Cerrar sesión: ahora vive en el menú de usuario (userMenu.js) ──
-
-// ── Avatar → modal de perfil ──────────────────────────────────
 document.getElementById("avatarBtn").addEventListener("click", () => {
   const storedUser = JSON.parse(sessionStorage.getItem("floast_user") || "{}");
   openProfileModal(storedUser, (updatedUser) => {
@@ -101,7 +144,6 @@ const btnNew = document.getElementById("btnNewProperty");
 const btnEmptyNew = document.getElementById("btnEmptyNew");
 const searchInput = document.getElementById("searchInput");
 
-// Modal propiedad
 const modalProperty = document.getElementById("modalProperty");
 const modalTitle = document.getElementById("modalTitle");
 const modalClose = document.getElementById("modalClose");
@@ -110,7 +152,6 @@ const propertyForm = document.getElementById("propertyForm");
 const propIdInput = document.getElementById("propertyId");
 const propStepsIndicator = document.getElementById("propStepsIndicator");
 
-// Paso 1
 const propStep1 = document.getElementById("propStep1");
 const typeVivienda = document.getElementById("typeVivienda");
 const typeEdificio = document.getElementById("typeEdificio");
@@ -119,14 +160,12 @@ const buildingNormal = document.getElementById("buildingNormal");
 const buildingHibrido = document.getElementById("buildingHibrido");
 const step1Next = document.getElementById("step1Next");
 
-// Paso 2
 const propStep2 = document.getElementById("propStep2");
 const rentCompleto = document.getElementById("rentCompleto");
 const rentIndividual = document.getElementById("rentIndividual");
 const step2Back = document.getElementById("step2Back");
 const step2Next = document.getElementById("step2Next");
 
-// Paso 3
 const propStep3 = document.getElementById("propStep3");
 const propName = document.getElementById("propName");
 const propLocation = document.getElementById("propLocation");
@@ -141,12 +180,10 @@ const propLocalCount = document.getElementById("propLocalCount");
 const step3Back = document.getElementById("step3Back");
 const modalSubmit = document.getElementById("modalSubmit");
 
-// Controles de fotos (Nueva propiedad)
 const newPropPhotosInput = document.getElementById("newPropPhotosInput");
 const newPropPhotosPreview = document.getElementById("newPropPhotosPreview");
 const newPropPhotosError = document.getElementById("newPropPhotosError");
 
-// Paso edición
 const propStepEdit = document.getElementById("propStepEdit");
 const editPropName = document.getElementById("editPropName");
 const editPropLocation = document.getElementById("editPropLocation");
@@ -160,39 +197,93 @@ const editLocalGroup = document.getElementById("editLocalGroup");
 const editPropLocalCount = document.getElementById("editPropLocalCount");
 const editSubmit = document.getElementById("editSubmit");
 
-// Controles de fotos (Editar propiedad)
 const editPropPhotosInput = document.getElementById("editPropPhotosInput");
 const editPropPhotosPreview = document.getElementById("editPropPhotosPreview");
 const editPropPhotosError = document.getElementById("editPropPhotosError");
 
-// Modal eliminar
 const modalDelete = document.getElementById("modalDelete");
 const deleteClose = document.getElementById("deleteClose");
 const deleteCancel = document.getElementById("deleteCancel");
 const deleteConfirm = document.getElementById("deleteConfirm");
 const deletePropName = document.getElementById("deletePropName");
 
-// ── Estado del formulario de nueva propiedad y fotos ──────────
 let formState = { type: null, buildingType: null, rentMode: null };
 let allProperties = [];
 let deleteTargetId = null;
 let tempNewPropPhotos = [];
 let tempEditPropPhotos = [];
 
-// ── Iconos por tipo ───────────────────────────────────────────
 const TYPE_ICONS = { vivienda: "house", edificio: "building-2" };
 const TYPE_LABELS = { vivienda: "Vivienda", edificio: "Edificio" };
 const RENT_LABELS = { completo: "Completo", individual: "Por unidades" };
 const BUILDING_LABELS = { normal: "Normal", hibrido: "Híbrido" };
 
-// ── Renderizado grid ──────────────────────────────────────────
+// ── Renderizado grid y cupo del plan ──────────────────────────
 function renderGrid(properties) {
   grid.querySelectorAll(".property-card").forEach((c) => c.remove());
   properties.forEach((prop, i) => {
     const card = buildCard(prop, i);
     grid.insertBefore(card, addCard);
   });
+  renderQuotaBanner();
   lucide.createIcons();
+}
+
+function renderQuotaBanner() {
+  const bar = document.getElementById("planQuotaBar");
+  if (!bar) return;
+
+  const plan = getUserPlan();
+  const usage = getPlanUsage(plan, allProperties);
+  bar.hidden = false;
+
+  if (plan === "sparkle") {
+    bar.innerHTML = `
+      <span class="quota-slot">
+        <i data-lucide="sparkles" style="width:13px;height:13px;color:var(--color-accent-bright)"></i>
+        <strong>Sparkle Pro</strong> · Propiedades ilimitadas
+      </span>
+      <a href="plans.html" class="quota-upgrade-link">Ver plan</a>
+    `;
+  } else {
+    bar.innerHTML = `
+      <span class="quota-slot ${usage.vivienda.reached ? "is-full" : ""}">
+        Viviendas: <strong>${usage.vivienda.used}/${usage.vivienda.limit}</strong>
+      </span>
+      <span class="quota-sep">·</span>
+      <span class="quota-slot ${usage.edificio.reached ? "is-full" : ""}">
+        Edificios: <strong>${usage.edificio.used}/${usage.edificio.limit}</strong>
+      </span>
+      <a href="plans.html" class="quota-upgrade-link">
+        <i data-lucide="sparkles"></i> Subir a Sparkle
+      </a>
+    `;
+  }
+
+  if (typeof lucide !== "undefined") lucide.createIcons();
+}
+
+function updateStep1LimitHints() {
+  const plan = getUserPlan();
+  const usage = getPlanUsage(plan, allProperties);
+  const vivPill = document.getElementById("viviendaLimitPill");
+  const edPill = document.getElementById("edificioLimitPill");
+
+  [
+    { el: vivPill, slot: usage.vivienda },
+    { el: edPill, slot: usage.edificio },
+  ].forEach(({ el, slot }) => {
+    if (!el) return;
+    if (slot.isUnlimited) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    el.className = `type-limit-pill ${slot.reached ? "type-limit-pill--full" : "type-limit-pill--ok"}`;
+    el.textContent = slot.reached
+      ? `Límite alcanzado (${slot.used}/${slot.limit})`
+      : `Disponible (${slot.used}/${slot.limit})`;
+  });
 }
 
 function buildCard(prop, index) {
@@ -351,14 +442,14 @@ searchInput.addEventListener("input", () => {
     allProperties.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
-        p.location.toLowerCase().includes(q),
-    ),
+        p.location.toLowerCase().includes(q)
+    )
   );
 });
 
 // ── Modal nueva propiedad — pasos ─────────────────────────────
 [btnNew, btnEmptyNew, addCard].forEach((btn) =>
-  btn?.addEventListener("click", handleNewPropertyClick),
+  btn?.addEventListener("click", handleNewPropertyClick)
 );
 
 function handleNewPropertyClick() {
@@ -370,7 +461,6 @@ function openNewModal() {
   propertyForm.reset();
   formState = { type: null, buildingType: null, rentMode: null };
 
-  // Limpiar fotos temporales
   tempNewPropPhotos = [];
   if (newPropPhotosError) newPropPhotosError.textContent = "";
   renderPhotoPreviews(tempNewPropPhotos, newPropPhotosPreview, newPropPhotosError);
@@ -389,9 +479,13 @@ function openNewModal() {
   propStepEdit.classList.remove("active");
   propStepsIndicator.hidden = false;
   goToStep(1);
+  updateStep1LimitHints();
 
   modalTitle.textContent = "Nueva Propiedad";
   showModal(modalProperty);
+
+  // INICIALIZACIÓN DEL MAPA AL ABRIR EL MODAL
+  initMapPicker();
 }
 
 // Paso 1: selección de tipo
@@ -402,7 +496,7 @@ function openNewModal() {
     formState.type = btn.dataset.value;
     formState.buildingType = null;
     [buildingNormal, buildingHibrido].forEach((b) =>
-      b.classList.remove("selected"),
+      b.classList.remove("selected")
     );
 
     if (formState.type === "edificio") {
@@ -418,7 +512,7 @@ function openNewModal() {
 [buildingNormal, buildingHibrido].forEach((btn) => {
   btn.addEventListener("click", () => {
     [buildingNormal, buildingHibrido].forEach((b) =>
-      b.classList.remove("selected"),
+      b.classList.remove("selected")
     );
     btn.classList.add("selected");
     formState.buildingType = btn.dataset.value;
@@ -439,15 +533,25 @@ step1Next.addEventListener("click", () => {
   const result = canAddProperty(plan, allProperties, formState.type);
 
   if (!result.allowed) {
+    const savedSelection = {
+      type: formState.type,
+      buildingType: formState.buildingType,
+    };
     hideModal(modalProperty);
     showLimitModal(
-      formState.type,
+      result.type,
       () => {},
       () => {
-        renderPlanBadge();
-        openNewModal();
+        const storedUser = JSON.parse(sessionStorage.getItem("floast_user") || "{}");
+        updateHeaderUser(storedUser);
+        renderQuotaBanner();
+        updateStep1LimitHints();
+        formState.type = savedSelection.type;
+        formState.buildingType = savedSelection.buildingType;
+        showModal(modalProperty);
         goToStep(2);
       },
+      "add"
     );
     return;
   }
@@ -459,7 +563,7 @@ step1Next.addEventListener("click", () => {
 [rentCompleto, rentIndividual].forEach((btn) => {
   btn.addEventListener("click", () => {
     [rentCompleto, rentIndividual].forEach((b) =>
-      b.classList.remove("selected"),
+      b.classList.remove("selected")
     );
     btn.classList.add("selected");
     formState.rentMode = btn.dataset.value;
@@ -487,6 +591,12 @@ step2Next.addEventListener("click", () => {
   );
 
   goToStep(3);
+
+  if (pickerMap) {
+    setTimeout(() => {
+      pickerMap.invalidateSize();
+    }, 100);
+  }
 });
 
 // Paso 3: datos
@@ -494,7 +604,7 @@ step3Back.addEventListener("click", () => goToStep(2));
 
 function goToStep(n) {
   [propStep1, propStep2, propStep3].forEach((s, i) =>
-    s?.classList.toggle("active", i === n - 1),
+    s?.classList.toggle("active", i === n - 1)
   );
 
   const dots = [
@@ -543,6 +653,10 @@ propertyForm.addEventListener("submit", async (e) => {
   modalSubmit.disabled = true;
   modalSubmit.textContent = "Subiendo fotos y guardando…";
 
+  // LECTURA DE COORDENADAS DEL MAPA
+  let mapLat = parseFloat(document.getElementById("latInput").value);
+  let mapLng = parseFloat(document.getElementById("lngInput").value);
+
   try {
     const uploadedImages = await uploadPhotoBatch(tempNewPropPhotos);
 
@@ -566,11 +680,14 @@ propertyForm.addEventListener("submit", async (e) => {
         petsAllowed: document.getElementById("propPets").checked,
         childrenAllowed: document.getElementById("propChildren").checked,
       },
-      // El backend y el explorador esperan una lista: ["internet", "agua"]
       amenities: [
         ...(document.getElementById("propWifi").checked ? ["internet"] : []),
         ...(document.getElementById("propWater").checked ? ["agua"] : []),
       ],
+      lat: isNaN(mapLat) ? null : mapLat,
+      lng: isNaN(mapLng) ? null : mapLng,
+      contactPhone: document.getElementById("propContactPhone")?.value.trim() || "",
+      secondaryPhone: document.getElementById("propSecondaryPhone")?.value.trim() || null,
     };
 
     const newProp = await addProperty(data);
@@ -627,7 +744,7 @@ function validateStep3() {
     setErr(
       "propLocalCount",
       "propLocalCountError",
-      "Ingresa el número de locales.",
+      "Ingresa el número de locales."
     );
     valid = false;
   } else clearErr("propLocalCount", "propLocalCountError");
@@ -651,6 +768,14 @@ function validateStep3() {
     newPropPhotosError.textContent = "";
   }
 
+  const phoneInput = document.getElementById("propContactPhone");
+  if (!phoneInput?.value.trim()) {
+    setErr("propContactPhone", "propContactPhoneError", "Ingresa un teléfono de contacto.");
+    valid = false;
+  } else {
+    clearErr("propContactPhone", "propContactPhoneError");
+  }
+
   return valid;
 }
 
@@ -659,7 +784,7 @@ function openEditModal(prop) {
   propIdInput.value = prop.id;
   propStepsIndicator.hidden = true;
   [propStep1, propStep2, propStep3].forEach((s) =>
-    s?.classList.remove("active"),
+    s?.classList.remove("active")
   );
   propStepEdit.classList.remove("active");
   propStepEdit.classList.add("active");
@@ -668,7 +793,11 @@ function openEditModal(prop) {
   editPropLocation.value = prop.location;
   editPropStatus.value = prop.status;
 
-  // Con inquilino registrado el estado es forzosamente "rentada"
+  const editPhone = document.getElementById("editPropContactPhone");
+  const editSecPhone = document.getElementById("editPropSecondaryPhone");
+  if (editPhone) editPhone.value = prop.contactPhone || "";
+  if (editSecPhone) editSecPhone.value = prop.secondaryPhone || "";
+
   const tieneInquilino = !!prop.tenant?.name?.trim();
   editPropStatus.disabled = tieneInquilino;
   if (tieneInquilino) editPropStatus.value = "rentada";
@@ -691,7 +820,6 @@ function openEditModal(prop) {
   editLocalGroup.hidden = !isHibrido;
   editPropLocalCount.value = isHibrido ? prop.localCount || "" : "";
 
-  // Cargar fotos existentes de la propiedad en el modal de edición
   tempEditPropPhotos = Array.isArray(prop.images) ? [...prop.images] : [];
   if (editPropPhotosError) editPropPhotosError.textContent = "";
   renderPhotoPreviews(
@@ -712,11 +840,34 @@ async function handleEdit() {
     return;
   }
 
+  // Validar límite del plan si intenta rehabilitar desde el selector de estado
+  const targetEditProp = allProperties.find((p) => p.id === propIdInput.value);
+  const wasDisabled = (targetEditProp?.status || "").toLowerCase() === "deshabilitada";
+  const willBeActive = (editPropStatus.value || "").toLowerCase() !== "deshabilitada";
+
+  if (wasDisabled && willBeActive) {
+    const check = canEnableProperty(getUserPlan(), allProperties, targetEditProp);
+    if (!check.allowed) {
+      hideModal(modalProperty);
+      showLimitModal(
+        check.type,
+        () => {},
+        () => {
+          const storedUser = JSON.parse(sessionStorage.getItem("floast_user") || "{}");
+          updateHeaderUser(storedUser);
+          renderQuotaBanner();
+        },
+        "enable"
+      );
+      return;
+    }
+  }
+
   editSubmit.disabled = true;
   editSubmit.textContent = "Subiendo fotos y guardando…";
 
   const id = propIdInput.value;
-  const prop = allProperties.find((p) => p.id === id);
+  const prop = targetEditProp;
   const user = getCurrentUser();
   if (!user || !user.uid) {
     alert("Debes iniciar sesión para editar propiedades.");
@@ -740,6 +891,8 @@ async function handleEdit() {
       habCount: Number(editPropHabCount.value) || 0,
       localCount: isHibrido ? Number(editPropLocalCount.value) || 0 : 0,
       images: uploadedImages,
+      contactPhone: document.getElementById("editPropContactPhone")?.value.trim() || "",
+      secondaryPhone: document.getElementById("editPropSecondaryPhone")?.value.trim() || "",
     };
 
     const updatedProp = await updateProperty(id, data, user.uid);
@@ -762,18 +915,17 @@ async function handleEdit() {
   btn?.addEventListener("click", () => {
     propStepEdit.classList.remove("active");
     [propStep1, propStep2, propStep3].forEach((s) =>
-      s?.classList.remove("active"),
+      s?.classList.remove("active")
     );
     propStepsIndicator.hidden = false;
     hideModal(modalProperty);
-  }),
+  })
 );
 modalProperty.addEventListener("click", (e) => {
   if (e.target === modalProperty) hideModal(modalProperty);
 });
 
 // ── Modal deshabilitar / habilitar ────────────────────────────
-// Los inmuebles NUNCA se eliminan: solo se deshabilitan (y se pueden volver a habilitar).
 let statusModalMode = "disable";
 
 function openDeleteModal(prop) {
@@ -799,7 +951,7 @@ function openDeleteModal(prop) {
   btn.addEventListener("click", () => {
     deleteTargetId = null;
     hideModal(modalDelete);
-  }),
+  })
 );
 modalDelete.addEventListener("click", (e) => {
   if (e.target === modalDelete) hideModal(modalDelete);
@@ -809,6 +961,28 @@ deleteConfirm.addEventListener("click", async () => {
   if (!deleteTargetId) return;
   const enable = statusModalMode === "enable";
   const idleLabel = enable ? "Sí, habilitar" : "Sí, deshabilitar";
+
+  // Validar límite de propiedades activas del plan antes de rehabilitar
+  if (enable) {
+    const targetProp = allProperties.find((p) => p.id === deleteTargetId);
+    const plan = getUserPlan();
+    const check = canEnableProperty(plan, allProperties, targetProp);
+    if (!check.allowed) {
+      hideModal(modalDelete);
+      deleteTargetId = null;
+      showLimitModal(
+        check.type,
+        () => {},
+        () => {
+          const storedUser = JSON.parse(sessionStorage.getItem("floast_user") || "{}");
+          updateHeaderUser(storedUser);
+          renderQuotaBanner();
+        },
+        "enable"
+      );
+      return;
+    }
+  }
 
   deleteConfirm.disabled = true;
   deleteConfirm.textContent = enable ? "Habilitando…" : "Deshabilitando…";
@@ -824,7 +998,7 @@ deleteConfirm.addEventListener("click", async () => {
       ? await enableProperty(deleteTargetId, user.uid)
       : await disableProperty(deleteTargetId, user.uid);
     allProperties = allProperties.map((p) =>
-      p.id === deleteTargetId ? { ...p, status: updated.status } : p,
+      p.id === deleteTargetId ? { ...p, status: updated.status } : p
     );
     renderGrid(allProperties);
     hideModal(modalDelete);

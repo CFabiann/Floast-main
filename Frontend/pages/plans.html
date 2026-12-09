@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floast - Planes y Suscripción</title>
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/profile.css">
+  <link rel="stylesheet" href="../css/user-menu.css">
+  <link rel="stylesheet" href="../css/plan.css">
+  <link rel="stylesheet" href="../css/plans.css">
+</head>
+
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header class="dash-header">
+    <div class="header-user">
+      <button class="avatar" id="avatarBtn" aria-label="Perfil de usuario">
+        <span class="avatar-initials" id="avatarInitials">US</span>
+      </button>
+      <div class="header-user-info">
+        <p class="user-name" id="userName">Usuario</p>
+        <p class="user-role" id="userRole">Planes y Suscripción</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <a href="dashboard.html" class="btn-explore" title="Volver a mis propiedades">
+        <i data-lucide="building-2"></i>
+        <span>Mis Propiedades</span>
+      </a>
+      <a href="payments.html" class="btn-explore" title="Pagos y comprobantes">
+        <i data-lucide="wallet"></i>
+        <span>Pagos</span>
+      </a>
+      <a href="explore.html" class="btn-explore" title="Explorar inmuebles">
+        <i data-lucide="compass"></i>
+        <span>Explorar</span>
+      </a>
+      <div id="userMenuRoot" class="user-menu" hidden></div>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────── -->
+  <main class="dash-main plans-main">
+
+    <!-- Cabecera -->
+    <section class="plans-hero">
+      <span class="plans-eyebrow" id="currentPlanEyebrow">
+        <i data-lucide="zap"></i>
+        Plan actual: Spark (Gratis)
+      </span>
+      <h2 class="plans-title">Escala tus rentas sin límites</h2>
+      <p class="plans-subtitle">
+        Empieza gratis con 1 vivienda y 1 edificio activos, o pásate a Sparkle cuando tu cartera crezca.
+      </p>
+    </section>
+
+    <!-- Consumo actual de propiedades activas -->
+    <section class="usage-card" aria-label="Consumo actual del plan">
+      <div class="usage-card-header">
+        <div>
+          <h3 class="usage-title">Uso actual de tu cuenta</h3>
+          <p class="usage-hint">
+            Solo las propiedades activas consumen cupo. Las propiedades deshabilitadas se conservan sin ocupar espacio.
+          </p>
+        </div>
+        <span class="usage-disabled-pill" id="usageDisabledPill" hidden>
+          <i data-lucide="eye-off"></i>
+          <span id="usageDisabledText">0 deshabilitadas</span>
+        </span>
+      </div>
+
+      <div class="usage-meters">
+        <div class="usage-meter">
+          <div class="usage-meter-top">
+            <span class="usage-meter-label"><i data-lucide="house"></i> Viviendas activas</span>
+            <strong class="usage-meter-value" id="meterViviendaValue">0 / 1</strong>
+          </div>
+          <div class="usage-track">
+            <div class="usage-fill" id="meterViviendaFill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="usage-meter">
+          <div class="usage-meter-top">
+            <span class="usage-meter-label"><i data-lucide="building-2"></i> Edificios activos</span>
+            <strong class="usage-meter-value" id="meterEdificioValue">0 / 1</strong>
+          </div>
+          <div class="usage-track">
+            <div class="usage-fill" id="meterEdificioFill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Switch de facturación -->
+    <div class="billing-toggle-wrap">
+      <div class="billing-toggle" role="radiogroup" aria-label="Ciclo de facturación">
+        <button type="button" class="billing-btn active" id="btnBillingMonthly" data-cycle="monthly" aria-checked="true">
+          Mensual
+        </button>
+        <button type="button" class="billing-btn" id="btnBillingYearly" data-cycle="yearly" aria-checked="false">
+          Anual
+          <span class="billing-save-tag">Ahorra 2 meses</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tarjetas de planes -->
+    <section class="plans-grid">
+
+      <!-- Plan Spark -->
+      <article class="plan-card plan-card--spark" id="cardSpark">
+        <div class="plan-card-top">
+          <div class="plan-name-row">
+            <div class="plan-icon-box"><i data-lucide="zap"></i></div>
+            <div>
+              <h3 class="plan-name">Spark</h3>
+              <p class="plan-tagline">Ideal para empezar a rentar</p>
+            </div>
+            <span class="plan-active-pill" id="sparkActivePill" hidden>Plan actual</span>
+          </div>
+
+          <div class="plan-price-row">
+            <span class="plan-price">$0</span>
+            <span class="plan-period">MXN / siempre gratis</span>
+          </div>
+        </div>
+
+        <ul class="plan-features" id="sparkFeaturesList"></ul>
+
+        <div class="plan-card-footer">
+          <button type="button" class="btn-secondary plan-cta" id="btnSelectSpark">
+            Plan actual
+          </button>
+        </div>
+      </article>
+
+      <!-- Plan Sparkle -->
+      <article class="plan-card plan-card--sparkle" id="cardSparkle">
+        <div class="plan-recommended-ribbon">Recomendado</div>
+        <div class="plan-card-top">
+          <div class="plan-name-row">
+            <div class="plan-icon-box plan-icon-box--pro"><i data-lucide="sparkles"></i></div>
+            <div>
+              <h3 class="plan-name">Sparkle</h3>
+              <p class="plan-tagline">Para arrendadores en crecimiento</p>
+            </div>
+            <span class="plan-active-pill plan-active-pill--pro" id="sparkleActivePill" hidden>Plan actual</span>
+          </div>
+
+          <div class="plan-price-row">
+            <span class="plan-price" id="sparklePriceAmount">$149</span>
+            <span class="plan-period" id="sparklePricePeriod">MXN / mes</span>
+          </div>
+          <p class="plan-billing-note" id="sparkleBillingNote">Cancela o cambia de plan cuando quieras.</p>
+        </div>
+
+        <ul class="plan-features" id="sparkleFeaturesList"></ul>
+
+        <div class="plan-card-footer">
+          <button type="button" class="btn-upgrade plan-cta" id="btnSelectSparkle">
+            <i data-lucide="sparkles"></i>
+            Actualizar a Sparkle
+          </button>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Preguntas clave -->
+    <section class="plans-faq">
+      <div class="faq-item">
+        <h4><i data-lucide="help-circle"></i> ¿Qué pasa si deshabilito una propiedad en Spark?</h4>
+        <p>Al deshabilitarla deja de aparecer en el explorador y libera su espacio activo para que puedas publicar otro inmueble, conservando su historial.</p>
+      </div>
+      <div class="faq-item">
+        <h4><i data-lucide="shield-check"></i> ¿Qué ocurre si después regreso de Sparkle a Spark?</h4>
+        <p>Si tienes más de 1 vivienda o 1 edificio activo, solo tendrás que deshabilitar los excedentes antes de cambiar. Ningún inmueble ni pago se borra.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── Modal de confirmación de cambio a Sparkle ───────────── -->
+  <div class="modal-overlay" id="modalUpgradeConfirm" hidden>
+    <div class="modal modal-upgrade-confirm" role="dialog" aria-modal="true" aria-labelledby="upgradeConfirmTitle">
+      <div class="modal-header">
+        <h3 class="modal-title" id="upgradeConfirmTitle">Confirmar cambio a Sparkle</h3>
+        <button type="button" class="modal-close" id="upgradeConfirmClose" aria-label="Cerrar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="upgrade-summary-box">
+        <div>
+          <p class="upgrade-summary-name">Floast Sparkle Pro</p>
+          <p class="upgrade-summary-cycle" id="upgradeConfirmCycle">Facturación mensual</p>
+        </div>
+        <p class="upgrade-summary-price" id="upgradeConfirmPrice">$149 MXN</p>
+      </div>
+
+      <ul class="upgrade-perks-mini">
+        <li><i data-lucide="check"></i> Viviendas y edificios activos sin límite</li>
+        <li><i data-lucide="check"></i> Insignia Pro en tus publicaciones de Explorar</li>
+        <li><i data-lucide="check"></i> Activación inmediata en tu cuenta</li>
+      </ul>
+
+      <p class="upgrade-demo-note">
+        <i data-lucide="info"></i>
+        Activación en modo prueba del frontend: al confirmar se actualiza tu plan inmediatamente y queda listo para conectar la pasarela en backend.
+      </p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" id="upgradeConfirmCancel">Cancelar</button>
+        <button type="button" class="btn-upgrade" id="upgradeConfirmSubmit" style="flex:1;">
+          <i data-lucide="sparkles"></i>
+          Confirmar y activar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script type="module" src="../scripts/plans.js"></script>
+</body>
+
+</html>

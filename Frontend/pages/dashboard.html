@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="../css/dashboard.css">
   <link rel="stylesheet" href="../css/profile.css">
   <link rel="stylesheet" href="../css/user-menu.css">
+  <link rel="stylesheet" href="../css/plan.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 
 <body>
@@ -25,7 +28,7 @@
       </div>
     </div>
     <div class="header-actions">
-            <div class="search-wrapper">
+      <div class="search-wrapper">
         <i data-lucide="search" class="search-icon"></i>
         <input type="search" id="searchInput" class="search-input" placeholder="Buscar propiedad…" autocomplete="off">
       </div>
@@ -42,13 +45,15 @@
         <i data-lucide="plus"></i>
         <span>Nueva Propiedad</span>
       </button>
-<div id="userMenuRoot" class="user-menu" hidden></div>
+      <div id="userMenuRoot" class="user-menu" hidden></div>
     </div>
   </header>
 
   <!-- ── Main ───────────────────────────────────────── -->
   <main class="dash-main">
-    <h2 class="section-title">Mis Propiedades</h2>
+    <div class="section-header-row">
+      <h2 class="section-title">Mis Propiedades</h2>
+    </div>
     <div class="properties-grid" id="propertiesGrid">
       <button class="card-add" id="btnAddCard" aria-label="Agregar propiedad">
         <i data-lucide="plus-circle" class="card-add-icon"></i>
@@ -101,11 +106,13 @@
               <i data-lucide="house"></i>
               <span class="type-label">Vivienda</span>
               <span class="type-sub">Casa, departamento</span>
+              <span class="type-limit-pill" id="viviendaLimitPill" hidden></span>
             </button>
             <button type="button" class="type-card" data-value="edificio" id="typeEdificio">
               <i data-lucide="building-2"></i>
               <span class="type-label">Edificio</span>
               <span class="type-sub">Con múltiples unidades</span>
+              <span class="type-limit-pill" id="edificioLimitPill" hidden></span>
             </button>
           </div>
           <!-- Solo visible si tipo = edificio -->
@@ -164,6 +171,16 @@
               <input type="text" id="propLocation" placeholder="Ej. Col. Centro, Calle 5" required>
               <span class="error-message" id="propLocationError"></span>
             </div>
+
+            <div style="margin-top: 15px; grid-column: 1 / -1; width: 100%;">
+              <label style="font-size: 0.85rem; color: #aaa;">Ubicación exacta en el mapa (Arrastra el pin)</label>
+
+              <div id="mapPicker" style="height: 200px; width: 100%; border-radius: 8px; z-index: 1; margin-top: 5px;">
+              </div>
+
+              <input type="hidden" id="latInput">
+              <input type="hidden" id="lngInput">
+            </div>
           </div>
 
           <div class="section-sub" style="margin-top: 0.5rem;">Políticas y Servicios</div>
@@ -219,6 +236,17 @@
               <option value="mantenimiento">En mantenimiento</option>
             </select>
             <span class="error-message" id="propStatusError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="propContactPhone">TELÉFONO DE CONTACTO (WHATSAPP) *</label>
+            <input type="tel" id="propContactPhone" placeholder="Ej. 7471234567" maxlength="15">
+            <span class="error-msg" id="propContactPhoneError"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="propSecondaryPhone">TELÉFONO SECUNDARIO (OPCIONAL)</label>
+            <input type="tel" id="propSecondaryPhone" placeholder="Ej. 7479876543" maxlength="15">
           </div>
 
           <div class="form-group">
@@ -283,7 +311,18 @@
               <option value="mantenimiento">En mantenimiento</option>
               <option value="deshabilitada">Deshabilitada</option>
             </select>
-            <small id="editPropStatusHint" hidden style="color:var(--color-text-muted);font-size:.72rem;margin-top:.35rem;display:block;"></small>
+            <small id="editPropStatusHint" hidden
+              style="color:var(--color-text-muted);font-size:.72rem;margin-top:.35rem;display:block;"></small>
+          </div>
+
+          <div class="form-group">
+            <label for="editPropContactPhone">TELÉFONO DE CONTACTO (WHATSAPP) *</label>
+            <input type="tel" id="editPropContactPhone" placeholder="Ej. 7471234567" maxlength="15" required>
+          </div>
+
+          <div class="form-group">
+            <label for="editPropSecondaryPhone">TELÉFONO SECUNDARIO (OPCIONAL)</label>
+            <input type="tel" id="editPropSecondaryPhone" placeholder="Ej. 7479876543" maxlength="15">
           </div>
           <div class="form-group">
             <label for="editPropDescription">Descripción general</label>
@@ -323,7 +362,8 @@
           <i data-lucide="x"></i>
         </button>
       </div>
-      <p class="delete-text" id="deleteText">¿Quieres deshabilitar <strong id="deletePropName"></strong>? Dejará de aparecer
+      <p class="delete-text" id="deleteText">¿Quieres deshabilitar <strong id="deletePropName"></strong>? Dejará de
+        aparecer
         en el explorador, pero no se borra: podrás habilitarla de nuevo cuando quieras.</p>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" id="deleteCancel">Cancelar</button>

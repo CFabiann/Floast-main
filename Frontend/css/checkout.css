@@ -1,0 +1,661 @@
+/* ============================================================
+   FLOAST — checkout.css  |  Vista de pago con Mercado Pago Bricks
+   Depende de: colors.css, dashboard.css, plan.css
+   ============================================================ */
+
+.checkout-main {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* ── Spinner reutilizable ── */
+.checkout-spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--color-accent-bright);
+  animation: checkout-spin 0.8s linear infinite;
+}
+
+@keyframes checkout-spin {
+  to { transform: rotate(360deg); }
+}
+
+.checkout-init-loading,
+.brick-loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 3rem 1.5rem;
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
+}
+
+/* ── Layout de 2 columnas ── */
+.checkout-layout {
+  display: grid;
+  grid-template-columns: 1.35fr 0.9fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* ── Panel izquierdo: Pasarela ── */
+.checkout-payment-panel {
+  position: relative;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow: hidden;
+}
+
+.panel-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.panel-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.panel-subtitle {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+  margin-top: 0.2rem;
+}
+
+.mp-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radius-full);
+  background: var(--color-success-muted);
+  border: 1px solid rgba(61, 184, 122, 0.35);
+  color: var(--color-success);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.mp-mode-badge.is-sandbox {
+  background: var(--color-warning-muted);
+  border-color: rgba(242, 178, 0, 0.35);
+  color: var(--color-warning);
+}
+
+.mp-mode-badge i {
+  width: 13px;
+  height: 13px;
+}
+
+/* ── Banner de error bancario ── */
+.checkout-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-md);
+  background: var(--color-error-muted);
+  border: 1px solid rgba(240, 96, 96, 0.4);
+}
+
+.error-banner-icon {
+  color: var(--color-error);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.error-banner-icon i {
+  width: 19px;
+  height: 19px;
+}
+
+.error-banner-body {
+  flex: 1;
+}
+
+.error-banner-title {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--color-error);
+}
+
+.error-banner-text {
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
+  margin-top: 0.2rem;
+  line-height: 1.45;
+}
+
+.error-banner-close {
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0.15rem;
+}
+
+.error-banner-close:hover {
+  color: var(--color-text-primary);
+}
+
+/* ── Contenedor del Brick ── */
+.mp-brick-wrap {
+  min-height: 40px;
+}
+
+/* ── Simulador seguro sin Public Key ── */
+.sandbox-sim-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.15rem;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--color-accent-border);
+}
+
+.sandbox-sim-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.sandbox-sim-header > i {
+  width: 22px;
+  height: 22px;
+  color: var(--color-accent-bright);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.sandbox-sim-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.sandbox-sim-desc {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+  margin-top: 0.25rem;
+}
+
+.sandbox-sim-desc code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-accent-bright);
+  font-size: 0.74rem;
+}
+
+.sandbox-sim-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.sim-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+.sim-btn:hover {
+  transform: translateY(-1px);
+}
+
+.sim-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.sim-btn i {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.sim-btn strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.sim-btn span {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  margin-top: 0.15rem;
+}
+
+.sim-btn--success {
+  border-color: rgba(61, 184, 122, 0.45);
+  background: var(--color-success-muted);
+}
+
+.sim-btn--success i {
+  color: var(--color-success);
+}
+
+.sim-btn--success:hover {
+  border-color: var(--color-success);
+  background: rgba(61, 184, 122, 0.2);
+}
+
+.sim-btn--danger i {
+  color: var(--color-error);
+}
+
+.sim-btn--danger:hover {
+  border-color: rgba(240, 96, 96, 0.5);
+  background: var(--color-error-muted);
+}
+
+/* ── Pie de confianza PCI-DSS ── */
+.pci-trust-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.73rem;
+  color: var(--color-text-muted);
+}
+
+.trust-item i {
+  width: 14px;
+  height: 14px;
+  color: var(--color-success);
+}
+
+/* ── Overlay de procesamiento (bloquea doble clic) ── */
+.processing-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(9, 9, 9, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.processing-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.processing-sub {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* ── Panel derecho: Resumen del plan ── */
+.checkout-summary-panel {
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(242, 112, 0, 0.16) 0%, transparent 70%),
+    var(--color-bg-card);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-card);
+  padding: 1.5rem;
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.summary-plan-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.summary-plan-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-muted);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.summary-plan-name {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.summary-plan-cycle {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.summary-cycle-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-md);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--color-border);
+}
+
+.cycle-chip {
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: all 0.2s;
+}
+
+.cycle-chip span {
+  padding: 0.1rem 0.35rem;
+  border-radius: var(--radius-full);
+  background: var(--color-success-muted);
+  color: var(--color-success);
+  font-family: var(--font-body);
+  font-size: 0.64rem;
+}
+
+.cycle-chip.active {
+  background: var(--color-accent-muted);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent-bright);
+}
+
+.summary-price-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.summary-price-big {
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  line-height: 1;
+}
+
+.summary-price-period {
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
+
+.summary-price-note {
+  font-size: 0.74rem;
+  color: var(--color-text-dim);
+  margin-top: 0.35rem;
+}
+
+.summary-features {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary-features li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.8rem;
+  color: var(--color-text-primary);
+}
+
+.summary-features i {
+  width: 15px;
+  height: 15px;
+  color: var(--color-success);
+  flex-shrink: 0;
+}
+
+.summary-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.summary-total-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.text-success {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.summary-total-row--final {
+  padding-top: 0.6rem;
+  margin-top: 0.2rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.92rem;
+  color: var(--color-text-primary);
+}
+
+.summary-total-row--final strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--color-accent-bright);
+}
+
+.summary-security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.summary-security-note i {
+  width: 14px;
+  height: 14px;
+  color: var(--color-info);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── Tarjetas de estado (Ya eres Pro / Éxito) ── */
+.checkout-status-card {
+  max-width: 540px;
+  width: 100%;
+  margin: 1.5rem auto;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  padding: 2.25rem 1.75rem;
+  backdrop-filter: blur(18px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.checkout-success-card {
+  border-color: rgba(61, 184, 122, 0.4);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(61, 184, 122, 0.12);
+}
+
+.status-icon-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-icon-ring--success {
+  background: var(--color-success-muted);
+  border: 1.5px solid rgba(61, 184, 122, 0.45);
+  color: var(--color-success);
+}
+
+.status-icon-ring i {
+  width: 34px;
+  height: 34px;
+}
+
+.success-pill {
+  padding: 0.24rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--color-success-muted);
+  color: var(--color-success);
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.checkout-status-card h2 {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+
+.checkout-status-card > p {
+  font-size: 0.86rem;
+  color: var(--color-text-muted);
+  line-height: 1.55;
+  max-width: 420px;
+}
+
+.receipt-summary-grid {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem;
+  margin: 0.35rem 0;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+
+.receipt-row span {
+  color: var(--color-text-muted);
+}
+
+.receipt-row strong {
+  color: var(--color-text-primary);
+  text-align: right;
+}
+
+.status-card-actions {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.status-card-actions a {
+  flex: 1;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 44px;
+}
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .checkout-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .checkout-summary-panel {
+    order: -1;
+  }
+}
+
+@media (max-width: 540px) {
+  .sandbox-sim-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .status-card-actions {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floast - Pago de Suscripción Sparkle</title>
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/profile.css">
+  <link rel="stylesheet" href="../css/user-menu.css">
+  <link rel="stylesheet" href="../css/plan.css">
+  <link rel="stylesheet" href="../css/checkout.css">
+</head>
+
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────── -->
+  <header class="dash-header">
+    <div class="header-user">
+      <button class="avatar" id="avatarBtn" aria-label="Perfil de usuario">
+        <span class="avatar-initials" id="avatarInitials">US</span>
+      </button>
+      <div class="header-user-info">
+        <p class="user-name" id="userName">Usuario</p>
+        <p class="user-role" id="userRole">Checkout Seguro · Suscripción Sparkle</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <a href="plans.html" class="btn-explore" title="Volver a planes">
+        <i data-lucide="arrow-left"></i>
+        <span>Volver a Planes</span>
+      </a>
+      <a href="dashboard.html" class="btn-explore" title="Ir a mis propiedades">
+        <i data-lucide="building-2"></i>
+        <span>Mis Propiedades</span>
+      </a>
+      <div id="userMenuRoot" class="user-menu" hidden></div>
+    </div>
+  </header>
+
+  <!-- ── Main ────────────────────────────────────────────────── -->
+  <main class="dash-main checkout-main">
+
+    <!-- Estado 0: Carga inicial de sesión -->
+    <div class="checkout-init-loading" id="checkoutLoading">
+      <div class="checkout-spinner"></div>
+      <p>Preparando entorno seguro de pago…</p>
+    </div>
+
+    <!-- Estado 1: El usuario ya cuenta con Sparkle Pro -->
+    <section class="checkout-status-card" id="alreadyProState" hidden>
+      <div class="status-icon-ring status-icon-ring--success">
+        <i data-lucide="sparkles"></i>
+      </div>
+      <h2>Ya cuentas con Sparkle Pro activo</h2>
+      <p>Tu cuenta ya tiene habilitadas viviendas y edificios activos ilimitados. No necesitas realizar otro pago.</p>
+      <div class="status-card-actions">
+        <a href="dashboard.html" class="btn-upgrade">
+          <i data-lucide="building-2"></i> Ir a Mis Propiedades
+        </a>
+        <a href="plans.html" class="btn-secondary">Administrar mi plan</a>
+      </div>
+    </section>
+
+    <!-- Estado 2: Checkout principal (Formulario seguro + Resumen) -->
+    <section class="checkout-layout" id="checkoutGrid" hidden>
+
+      <!-- Columna izquierda: Pasarela / Brick -->
+      <div class="checkout-payment-panel">
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Método de pago</h2>
+            <p class="panel-subtitle">Paga con tarjeta de crédito o débito a través de Mercado Pago.</p>
+          </div>
+          <span class="mp-mode-badge" id="modeBadge">
+            <i data-lucide="lock"></i>
+            <span>Pago seguro</span>
+          </span>
+        </div>
+
+        <!-- Banner de error bancario o conectividad -->
+        <div class="checkout-error-banner" id="checkoutErrorBanner" role="alert" hidden>
+          <div class="error-banner-icon">
+            <i data-lucide="alert-circle"></i>
+          </div>
+          <div class="error-banner-body">
+            <p class="error-banner-title" id="checkoutErrorTitle">No se pudo completar el pago</p>
+            <p class="error-banner-text" id="checkoutErrorText"></p>
+          </div>
+          <button type="button" class="error-banner-close" id="btnDismissError" aria-label="Cerrar aviso">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <!-- Spinner mientras carga el SDK de Mercado Pago -->
+        <div class="brick-loading-box" id="brickLoadingState" hidden>
+          <div class="checkout-spinner"></div>
+          <p>Cargando formulario seguro de Mercado Pago…</p>
+        </div>
+
+        <!-- Contenedor oficial del Card Payment Brick de Mercado Pago -->
+        <div id="cardPaymentBrick_container" class="mp-brick-wrap"></div>
+
+        <!-- Simulador seguro de respaldo (solo visible si MP_PUBLIC_KEY está vacía) -->
+        <div class="sandbox-sim-box" id="sandboxSimulatorBox" hidden>
+          <div class="sandbox-sim-header">
+            <i data-lucide="flask-conical"></i>
+            <div>
+              <p class="sandbox-sim-title">Entorno de prueba sin Public Key configurada</p>
+              <p class="sandbox-sim-desc">
+                El contenedor de <strong>Mercado Pago Bricks</strong> ya está listo. Mientras el equipo agrega la <code>MP_PUBLIC_KEY</code> en <code>checkoutService.js</code>, prueba los escenarios de pago aquí:
+              </p>
+            </div>
+          </div>
+
+          <div class="sandbox-sim-actions">
+            <button type="button" class="sim-btn sim-btn--success" data-sim-scenario="approved">
+              <i data-lucide="check-circle-2"></i>
+              <div>
+                <strong>Simular pago aprobado</strong>
+                <span>Genera token de prueba y activa Sparkle Pro</span>
+              </div>
+            </button>
+
+            <button type="button" class="sim-btn sim-btn--danger" data-sim-scenario="cc_rejected_insufficient_amount">
+              <i data-lucide="wallet"></i>
+              <div>
+                <strong>Simular fondos insuficientes</strong>
+                <span>Prueba el mensaje de error y reintento</span>
+              </div>
+            </button>
+
+            <button type="button" class="sim-btn sim-btn--danger" data-sim-scenario="cc_rejected_bad_filled_security_code">
+              <i data-lucide="shield-alert"></i>
+              <div>
+                <strong>Simular CVV incorrecto</strong>
+                <span>Código de seguridad inválido</span>
+              </div>
+            </button>
+
+            <button type="button" class="sim-btn sim-btn--danger" data-sim-scenario="cc_rejected_call_for_authorize">
+              <i data-lucide="ban"></i>
+              <div>
+                <strong>Simular rechazo del banco</strong>
+                <span>Requiere autorización del banco emisor</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pie de seguridad PCI-DSS -->
+        <div class="pci-trust-bar">
+          <span class="trust-item"><i data-lucide="shield-check"></i> Cifrado SSL y tokenización PCI-DSS</span>
+          <span class="trust-item"><i data-lucide="credit-card"></i> Visa · Mastercard · Amex</span>
+          <span class="trust-item"><i data-lucide="lock"></i> Floast nunca almacena tu tarjeta</span>
+        </div>
+
+        <!-- Overlay de procesamiento (bloquea dobles clics) -->
+        <div class="processing-overlay" id="processingOverlay" hidden>
+          <div class="checkout-spinner"></div>
+          <p class="processing-title">Procesando tu pago…</p>
+          <p class="processing-sub">No cierres ni recargues esta ventana.</p>
+        </div>
+      </div>
+
+      <!-- Columna derecha: Resumen del plan -->
+      <aside class="checkout-summary-panel">
+        <div class="summary-plan-header">
+          <div class="summary-plan-icon">
+            <i data-lucide="sparkles"></i>
+          </div>
+          <div>
+            <p class="summary-plan-name" id="summaryPlanName">Sparkle Pro</p>
+            <p class="summary-plan-cycle" id="summaryPlanCycle">Suscripción mensual</p>
+          </div>
+        </div>
+
+        <!-- Selector rápido de periodicidad -->
+        <div class="summary-cycle-switch" role="radiogroup" aria-label="Periodicidad del plan">
+          <button type="button" class="cycle-chip active" id="summaryCycleMonthly" data-plan-id="sparkle_monthly">
+            Mensual
+          </button>
+          <button type="button" class="cycle-chip" id="summaryCycleYearly" data-plan-id="sparkle_yearly">
+            Anual <span>-17%</span>
+          </button>
+        </div>
+
+        <div class="summary-price-block">
+          <div class="summary-price-line">
+            <span class="summary-price-big" id="summaryPlanPrice">$149</span>
+            <span class="summary-price-period" id="summaryPlanPeriod">MXN / mes</span>
+          </div>
+          <p class="summary-price-note" id="summaryPlanEquiv">Renovación mensual · Cancela cuando quieras.</p>
+        </div>
+
+        <ul class="summary-features" id="summaryFeaturesList"></ul>
+
+        <div class="summary-totals">
+          <div class="summary-total-row">
+            <span>Subtotal</span>
+            <span id="summarySubtotal">$149 MXN</span>
+          </div>
+          <div class="summary-total-row">
+            <span>Comisión de plataforma</span>
+            <span class="text-success">$0 MXN</span>
+          </div>
+          <div class="summary-total-row summary-total-row--final">
+            <span>Total a pagar hoy</span>
+            <strong id="summaryTotalAmount">$149 MXN</strong>
+          </div>
+        </div>
+
+        <p class="summary-security-note">
+          <i data-lucide="info"></i>
+          El monto final siempre se verifica directamente en el servidor antes de ejecutar el cargo.
+        </p>
+      </aside>
+
+    </section>
+
+    <!-- Estado 3: Confirmación de compra exitosa -->
+    <section class="checkout-status-card checkout-success-card" id="checkoutSuccessState" hidden>
+      <div class="status-icon-ring status-icon-ring--success">
+        <i data-lucide="check-circle-2"></i>
+      </div>
+      <span class="success-pill">Suscripción activada</span>
+      <h2>¡Bienvenido a Sparkle Pro!</h2>
+      <p>Tu pago fue confirmado y tus límites se actualizaron al instante sin necesidad de volver a iniciar sesión.</p>
+
+      <div class="receipt-summary-grid">
+        <div class="receipt-row">
+          <span>Plan activado</span>
+          <strong id="successPlanLabel">Sparkle Pro · Mensual</strong>
+        </div>
+        <div class="receipt-row">
+          <span>ID de operación</span>
+          <strong id="successPaymentId">—</strong>
+        </div>
+        <div class="receipt-row">
+          <span>Fecha</span>
+          <strong id="successDate">—</strong>
+        </div>
+        <div class="receipt-row">
+          <span>Total cubierto</span>
+          <strong id="successAmount">$149 MXN</strong>
+        </div>
+      </div>
+
+      <div class="status-card-actions">
+        <a href="dashboard.html?action=new" class="btn-upgrade" id="btnSuccessPrimary">
+          <i data-lucide="plus"></i> Registrar propiedad ahora
+        </a>
+        <a href="dashboard.html" class="btn-secondary">Ir a Mis Propiedades</a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- SDK oficial de Mercado Pago (v2) -->
+  <script src="https://sdk.mercadopago.com/js/v2"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script type="module" src="../scripts/checkout.js"></script>
+</body>
+
+</html>
