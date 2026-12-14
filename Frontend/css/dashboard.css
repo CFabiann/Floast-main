@@ -1118,3 +1118,45 @@ body::after {
 /* Propiedad deshabilitada (no se elimina, solo se oculta del explorador) */
 .property-card.is-disabled { opacity: 0.55; filter: grayscale(0.6); }
 .property-card.is-disabled:hover { opacity: 0.85; }
+
+
+/* Evita que cualquier elemento ensanche la pantalla en móvil */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  /* Ajusta estos selectores al nombre exacto de tu header y contenedor de botones */
+  header,
+  .navbar,
+  .header-actions,
+  .nav-actions {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
+    box-sizing: border-box;
+  }
+
+  /* Hace que el buscador ocupe todo el ancho disponible en móvil */
+  header input[type="search"],
+  header input[type="text"],
+  .search-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Reduce ligeramente el tamaño de los botones en celular para que quepan mejor */
+  header button,
+  header a,
+  .navbar button,
+  .navbar a {
+    font-size: 12px;
+    padding: 8px 12px;
+    white-space: nowrap;
+  }
+}
