@@ -348,35 +348,60 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  /* Ajusta estos selectores al nombre exacto de tu header y contenedor de botones */
-  header,
-  .navbar,
-  .header-actions,
-  .nav-actions {
+  .explore-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .explore-header .header-logo {
     width: 100%;
-    max-width: 100%;
+  }
+
+  /* Contenedor principal de botones */
+  #headerAuthActions {
+    width: 100%;
     flex-wrap: wrap;
-    gap: 8px;
-    padding-left: 12px;
-    padding-right: 12px;
-    box-sizing: border-box;
+    gap: 8px !important;
   }
 
-  /* Hace que el buscador ocupe todo el ancho disponible en móvil */
-  header input[type="search"],
-  header input[type="text"],
-  .search-input {
+  /* Fila 1: "+ Publicar Inmueble" a todo lo ancho */
+  #btnPublishProperty {
+    flex: 1 1 100%;
     width: 100%;
-    min-width: 0;
+    justify-content: center;
+    text-align: center;
   }
 
-  /* Reduce ligeramente el tamaño de los botones en celular para que quepan mejor */
-  header button,
-  header a,
-  .navbar button,
-  .navbar a {
-    font-size: 12px;
-    padding: 8px 12px;
-    white-space: nowrap;
+  /* Fila 2 (sin sesión): "Iniciar Sesión" y "Crear Cuenta" 50% / 50% */
+  #authButtons:not([hidden]) {
+    width: 100%;
+    display: flex;
+    gap: 8px !important;
+  }
+
+  #authButtons a {
+    flex: 1 1 50%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  /* Fila 2 (con sesión): "Mis Pagos" y "Mi Panel" repartidos + avatar fijo a la derecha */
+  #userMenu:not([hidden]) {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  #userMenu > a.btn-secondary {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+
+  #userMenu .user-menu {
+    flex: 0 0 auto;
   }
 }
