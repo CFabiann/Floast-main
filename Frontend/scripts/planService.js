@@ -10,7 +10,7 @@
 import { db } from "./firebase.js";
 import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
-const USER_PLAN_API = "http://localhost:8080/api/users";
+const USER_PLAN_API = "https://floast-api.onrender.com/api/users";
 
 export const PLANS = {
   spark: {

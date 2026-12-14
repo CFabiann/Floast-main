@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Floast - Panel de Administrador</title>
+  <link rel="stylesheet" href="../css/colors.css">
+  <link rel="stylesheet" href="../css/dashboard.css">
+  <link rel="stylesheet" href="../css/admin.css">
+</head>
+
+<body>
+
+  <header class="dash-header">
+    <div class="header-user">
+      <div class="avatar">
+        <span class="avatar-initials">AD</span>
+      </div>
+      <div class="header-user-info">
+        <p class="user-name">Panel de Administrador</p>
+        <p class="user-role" id="adminEmailLabel">Verificando permisos…</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <a href="dashboard.html" class="btn-explore">
+        <i data-lucide="building-2"></i>
+        <span>Mis Propiedades</span>
+      </a>
+      <a href="explore.html" class="btn-explore">
+        <i data-lucide="compass"></i>
+        <span>Explorar</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div id="adminAlert" class="admin-alert" hidden></div>
+
+    <!-- Estadísticas -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <p class="stat-label">Usuarios totales</p>
+        <p class="stat-value" id="statUsers">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Usuarios Sparkle Pro</p>
+        <p class="stat-value" id="statSparkle">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Propiedades</p>
+        <p class="stat-value" id="statProperties">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Pagos aprobados</p>
+        <p class="stat-value" id="statPayments">—</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-label">Ingresos totales</p>
+        <p class="stat-value" id="statRevenue">—</p>
+      </div>
+    </section>
+
+    <!-- Tabla de Usuarios -->
+    <section class="admin-card">
+      <h2><i data-lucide="users"></i> Gestión de Usuarios</h2>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Teléfono</th>
+            <th>Plan</th>
+            <th>Rol</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr><td colspan="6">Cargando usuarios…</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Tabla de Propiedades -->
+    <section class="admin-card">
+      <h2><i data-lucide="home"></i> Gestión de Propiedades</h2>
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Ubicación</th>
+            <th>Precio</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="propertiesTableBody">
+          <tr><td colspan="6">Cargando propiedades…</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script type="module" src="../scripts/admin.js"></script>
+</body>
+
+</html>

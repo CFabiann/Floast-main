@@ -79,7 +79,7 @@ export async function getUnits(propId) {
     const query = user
       ? `?userId=${encodeURIComponent(user.uid)}&email=${encodeURIComponent(user.email || "")}`
       : "";
-    const response = await fetch(`http://localhost:8080/api/properties/${propId}/units${query}`);
+    const response = await fetch(`https://floast-api.onrender.com/api/properties/${propId}/units${query}`);
 
     // Si no hay unidades creadas aún, devolvemos un arreglo vacío
     if (!response.ok) return [];
@@ -96,7 +96,7 @@ export async function updateUnit(propId, unitId, data, userId) {
   try {
     // Apuntamos al UnitController que creamos en Spring Boot.
     // El backend usa userId para comprobar que quien edita es el dueño del inmueble.
-    const API_URL = `http://localhost:8080/api/properties/${propId}/units/${unitId}?userId=${encodeURIComponent(userId || "")}`;
+    const API_URL = `https://floast-api.onrender.com/api/properties/${propId}/units/${unitId}?userId=${encodeURIComponent(userId || "")}`;
 
     const response = await fetch(API_URL, {
       method: "PUT",

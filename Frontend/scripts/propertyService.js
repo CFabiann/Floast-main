@@ -171,7 +171,7 @@ export async function getPropertyById(id) {
 }
 
 // URL de tu backend en Spring Boot
-const API_URL = "http://localhost:8080/api/properties";
+const API_URL = "https://floast-api.onrender.com/api/properties";
 
 export async function addProperty(propertyData) {
   try {

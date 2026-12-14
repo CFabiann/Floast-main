@@ -1,19 +1,22 @@
 // ============================================================
 //  FLOAST — profile.js
-//  Lógica del modal de perfil de usuario.
+//  Modal de perfil de usuario: contacto, avatar, perfil mixto y acceso admin.
 //  Se importa desde dashboard.js
 // ============================================================
 
-import { AVATAR_CATALOG, AVATAR_BASE_PATH, getAvatarUrl } from "./avatarCatalog.js";
+import { AVATAR_CATALOG, AVATAR_BASE_PATH } from "./avatarCatalog.js";
 import { onAuthChange } from "./auth.js";
 import { auth, db } from "./firebase.js";
 import { updateProfile } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
 import { doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
+const USERS_API_URL = "https://floast-api.onrender.com/api/users";
+
 // ── Estado ────────────────────────────────────────────────────
 let currentUser      = null;
-let selectedAvatar   = null; // filename seleccionado en el catálogo
-let onProfileUpdated = null; // callback para notificar al dashboard
+let selectedAvatar   = null;
+let selectedView     = "arrendador";
+let onProfileUpdated = null;
 
 // ── Init: escucha auth para tener el usuario actualizado ──────
 onAuthChange(async (user) => {
@@ -28,10 +31,25 @@ onAuthChange(async (user) => {
 });
 
 // ── Abrir modal ───────────────────────────────────────────────
-export function openProfileModal(user, onUpdate) {
+export async function openProfileModal(user, onUpdate) {
   currentUser      = user;
   onProfileUpdated = onUpdate;
-  selectedAvatar   = user?.avatar || null;
+
+  // Traer datos frescos de Firestore (phone, activeView, isAdmin)
+  try {
+    const uid = user?.uid || auth.currentUser?.uid;
+    if (uid) {
+      const snap = await getDoc(doc(db, "users", uid));
+      if (snap.exists()) {
+        currentUser = { ...user, ...snap.data(), uid };
+      }
+    }
+  } catch (err) {
+    console.warn("No se pudo refrescar perfil:", err.message);
+  }
+
+  selectedAvatar = currentUser?.avatar || null;
+  selectedView   = currentUser?.activeView || localStorage.getItem("floast_active_view") || "arrendador";
 
   buildModal();
   populateModal();
@@ -69,13 +87,38 @@ function buildModal() {
         </div>
         <div class="profile-preview-info">
           <p class="profile-preview-name" id="profilePreviewName"></p>
-          <p class="profile-preview-sub">Toca una imagen del catálogo para seleccionarla</p>
+          <p class="profile-preview-sub" id="profilePreviewEmail">Toca una imagen del catálogo para seleccionarla</p>
+        </div>
+      </div>
+
+      <!-- Acceso rápido Admin (solo visible si isAdmin === true) -->
+      <a href="admin.html" class="profile-admin-link" id="profileAdminLink" hidden>
+        <i data-lucide="shield"></i>
+        <span>Abrir Panel de Administrador General</span>
+        <i data-lucide="arrow-right"></i>
+      </a>
+
+      <!-- Perfil Mixto: Arrendador / Arrendatario -->
+      <div class="mixed-view-section">
+        <p class="catalog-title">
+          <i data-lucide="repeat"></i>
+          Modo de perfil mixto
+        </p>
+        <div class="mixed-view-toggle">
+          <button type="button" class="mixed-view-btn" id="btnModeArrendador" data-view="arrendador">
+            <i data-lucide="building-2"></i>
+            <span>Arrendador</span>
+          </button>
+          <button type="button" class="mixed-view-btn" id="btnModeArrendatario" data-view="arrendatario">
+            <i data-lucide="search"></i>
+            <span>Arrendatario</span>
+          </button>
         </div>
       </div>
 
       <!-- Nombre -->
       <div class="form-group">
-        <label for="profileName">Nombre de usuario</label>
+        <label for="profileName">Nombre completo</label>
         <input
           type="text"
           id="profileName"
@@ -86,15 +129,25 @@ function buildModal() {
         <span class="error-message" id="profileNameError"></span>
       </div>
 
+      <!-- Teléfono de contacto -->
+      <div class="form-group">
+        <label for="profilePhone">Teléfono de contacto</label>
+        <input
+          type="tel"
+          id="profilePhone"
+          placeholder="+52 747 000 0000"
+          autocomplete="tel"
+          maxlength="20"
+        >
+      </div>
+
       <!-- Catálogo de avatares -->
       <div class="catalog-section">
         <p class="catalog-title">
           <i data-lucide="image"></i>
           Elige tu avatar
         </p>
-        <div class="catalog-grid" id="avatarCatalogGrid">
-          <!-- Se llena con JS -->
-        </div>
+        <div class="catalog-grid" id="avatarCatalogGrid"></div>
       </div>
 
       <!-- Acciones -->
@@ -118,32 +171,53 @@ function buildModal() {
   document.getElementById("profileSave").addEventListener("click",   saveProfile);
   document.getElementById("profileName").addEventListener("input",   onNameInput);
 
+  document.getElementById("btnModeArrendador").addEventListener("click", () => selectViewMode("arrendador"));
+  document.getElementById("btnModeArrendatario").addEventListener("click", () => selectViewMode("arrendatario"));
+
   lucide.createIcons();
 }
 
 // ── Poblar con datos del usuario actual ───────────────────────
 function populateModal() {
   const nameInput    = document.getElementById("profileName");
+  const phoneInput   = document.getElementById("profilePhone");
   const previewName  = document.getElementById("profilePreviewName");
+  const previewEmail = document.getElementById("profilePreviewEmail");
   const initials     = document.getElementById("profileAvatarInitials");
-  const img          = document.getElementById("profileAvatarImg");
   const nameError    = document.getElementById("profileNameError");
+  const adminLink    = document.getElementById("profileAdminLink");
 
-  const name = currentUser?.name || currentUser?.displayName || "";
-  nameInput.value       = name;
-  previewName.textContent = name || "Tu nombre";
-  initials.textContent  = getInitials(name);
-  nameError.textContent = "";
+  const name  = currentUser?.name || currentUser?.displayName || "";
+  const email = currentUser?.email || auth.currentUser?.email || "";
 
-  // Mostrar avatar actual si tiene uno
+  nameInput.value          = name;
+  phoneInput.value         = currentUser?.phone || "";
+  previewName.textContent  = name || "Tu nombre";
+  previewEmail.textContent = email || "Toca una imagen del catálogo para seleccionarla";
+  initials.textContent     = getInitials(name);
+  nameError.textContent    = "";
+
+  // Mostrar enlace a Panel Admin solo si es admin
+  adminLink.hidden = currentUser?.isAdmin !== true;
+
+  // Vista mixta activa
+  highlightViewMode();
+
+  // Avatar actual y catálogo
   updateAvatarPreview(currentUser?.avatar || null);
-
-  // Llenar catálogo
   buildCatalog();
-
-  // Reactivar selección previa si existe
   selectedAvatar = currentUser?.avatar || null;
   highlightSelected();
+}
+
+function selectViewMode(view) {
+  selectedView = view;
+  highlightViewMode();
+}
+
+function highlightViewMode() {
+  document.getElementById("btnModeArrendador")?.classList.toggle("active", selectedView === "arrendador");
+  document.getElementById("btnModeArrendatario")?.classList.toggle("active", selectedView === "arrendatario");
 }
 
 // ── Catálogo de imágenes ──────────────────────────────────────
@@ -151,7 +225,6 @@ function buildCatalog() {
   const grid = document.getElementById("avatarCatalogGrid");
   grid.innerHTML = "";
 
-  // Opción: sin avatar (iniciales)
   const noneItem = document.createElement("button");
   noneItem.type      = "button";
   noneItem.className = "catalog-item catalog-item-none";
@@ -166,20 +239,18 @@ function buildCatalog() {
   noneItem.addEventListener("click", () => selectAvatar(""));
   grid.appendChild(noneItem);
 
-  // Imágenes del catálogo
   AVATAR_CATALOG.forEach(filename => {
     const item = document.createElement("button");
-    item.type        = "button";
-    item.className   = "catalog-item";
+    item.type          = "button";
+    item.className     = "catalog-item";
     item.dataset.value = filename;
-    item.title       = filename;
+    item.title         = filename;
 
     const img = document.createElement("img");
-    img.src   = AVATAR_BASE_PATH + filename;
-    img.alt   = filename;
+    img.src       = AVATAR_BASE_PATH + filename;
+    img.alt       = filename;
     img.className = "catalog-img";
 
-    // Si la imagen no carga, mostrar placeholder
     img.onerror = () => {
       item.innerHTML = `
         <div class="catalog-broken">
@@ -192,7 +263,7 @@ function buildCatalog() {
 
     const label = document.createElement("span");
     label.className   = "catalog-item-label";
-    label.textContent = filename.replace(/\.[^.]+$/, ""); // sin extensión
+    label.textContent = filename.replace(/\.[^.]+$/, "");
 
     item.appendChild(img);
     item.appendChild(label);
@@ -201,7 +272,6 @@ function buildCatalog() {
   });
 }
 
-// ── Seleccionar avatar ────────────────────────────────────────
 function selectAvatar(filename) {
   selectedAvatar = filename;
   highlightSelected();
@@ -219,36 +289,36 @@ function updateAvatarPreview(filename) {
   const initials = document.getElementById("profileAvatarInitials");
 
   if (filename) {
-    img.src     = AVATAR_BASE_PATH + filename;
-    img.hidden  = false;
+    img.src         = AVATAR_BASE_PATH + filename;
+    img.hidden      = false;
     initials.hidden = true;
-    img.onerror = () => { img.hidden = true; initials.hidden = false; };
+    img.onerror     = () => { img.hidden = true; initials.hidden = false; };
   } else {
-    img.hidden      = false === false; // siempre ocultar
     img.hidden      = true;
     initials.hidden = false;
   }
 }
 
-// ── Input de nombre en tiempo real ────────────────────────────
 function onNameInput() {
   const val = document.getElementById("profileName").value;
-  document.getElementById("profilePreviewName").textContent = val || "Tu nombre";
+  document.getElementById("profilePreviewName").textContent    = val || "Tu nombre";
   document.getElementById("profileAvatarInitials").textContent = getInitials(val);
-  document.getElementById("profileNameError").textContent = "";
+  document.getElementById("profileNameError").textContent      = "";
 
-  // Actualizar iniciales en la opción "sin avatar" del catálogo
   const preview = document.getElementById("catalogInitialsPreview");
   if (preview) preview.textContent = getInitials(val) || "?";
 }
 
 // ── Guardar ───────────────────────────────────────────────────
 async function saveProfile() {
-  const nameInput = document.getElementById("profileName");
-  const saveBtn   = document.getElementById("profileSave");
-  const nameError = document.getElementById("profileNameError");
+  const nameInput  = document.getElementById("profileName");
+  const phoneInput = document.getElementById("profilePhone");
+  const saveBtn    = document.getElementById("profileSave");
+  const nameError  = document.getElementById("profileNameError");
 
-  const name = nameInput.value.trim();
+  const name  = nameInput.value.trim();
+  const phone = phoneInput.value.trim();
+  const previousView = currentUser?.activeView || "arrendador";
 
   if (!name) {
     nameError.textContent = "El nombre no puede estar vacío.";
@@ -262,22 +332,40 @@ async function saveProfile() {
 
   try {
     const firebaseUser = auth.currentUser;
+    const idToken = await firebaseUser.getIdToken();
 
-    // Actualizar displayName en Firebase Auth
+    // 1. Actualizar displayName en Firebase Auth
     await updateProfile(firebaseUser, { displayName: name });
 
-    // Guardar en Firestore (merge:true crea el doc si no existe)
+    // 2. Guardar en Firestore (nombre, teléfono, avatar y vista mixta)
     await setDoc(doc(db, "users", firebaseUser.uid), {
       name,
-      avatar:    selectedAvatar || null,
-      updatedAt: serverTimestamp(),
+      phone,
+      avatar:     selectedAvatar || null,
+      activeView: selectedView,
+      roles:      ["arrendador", "arrendatario"],
+      updatedAt:  serverTimestamp(),
     }, { merge: true });
+
+    // 3. Sincronizar vista mixta con Spring Boot
+    fetch(`${USERS_API_URL}/${firebaseUser.uid}/view`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ activeView: selectedView }),
+    }).catch(() => {});
+
+    localStorage.setItem("floast_active_view", selectedView);
 
     const updatedUser = {
       ...currentUser,
       name,
       displayName: name,
+      phone,
       avatar: selectedAvatar || null,
+      activeView: selectedView,
     };
 
     sessionStorage.setItem("floast_user", JSON.stringify(updatedUser));
@@ -285,6 +373,11 @@ async function saveProfile() {
 
     if (onProfileUpdated) onProfileUpdated(updatedUser);
     closeProfileModal();
+
+    // Si cambió de modo, redirigir a la vista correspondiente
+    if (selectedView !== previousView) {
+      window.location.href = selectedView === "arrendatario" ? "explore.html" : "dashboard.html";
+    }
 
   } catch (err) {
     console.error("Error guardando perfil:", err);
@@ -296,16 +389,12 @@ async function saveProfile() {
   }
 }
 
-// ── Cerrar ────────────────────────────────────────────────────
 function closeProfileModal() {
   const modal = document.getElementById("profileModal");
   if (modal) modal.hidden = true;
   document.body.style.overflow = "";
 }
 
-// ── Helpers ───────────────────────────────────────────────────
 function getInitials(name) {
   return (name || "").split(" ").filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
 }
-
-function _delay(ms) { return new Promise(r => setTimeout(r, ms)); }

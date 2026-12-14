@@ -15,9 +15,9 @@ import { PLANS, updateUserPlan } from "./planService.js";
 // - Sandbox (Pruebas):    "TEST-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 // - Producción (Real):    "APP_USR-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 // Mientras quede vacía (""), checkout.html activa automáticamente el simulador seguro.
-export const MP_PUBLIC_KEY = "";
+export const MP_PUBLIC_KEY = "APP_USR-264fb0a7-6669-4fc4-b03d-a0aac4510c77";
 
-const CHECKOUT_API_URL = "http://localhost:8080/api/payments/checkout";
+const CHECKOUT_API_URL = "https://floast-api.onrender.com/api/payments/checkout";
 
 // Catálogo sincronizado con los IDs que César definirá en la colección `plans` de Firestore
 export const CHECKOUT_PLANS = {

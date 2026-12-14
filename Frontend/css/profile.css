@@ -278,3 +278,56 @@
   .catalog-item, .profile-avatar { transition: none; }
   .spin { animation: none; }
 }
+
+/* ── Perfil mixto y acceso admin ── */
+.profile-admin-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: rgba(249, 115, 22, 0.12);
+  border: 1px solid var(--color-accent-border);
+  color: var(--color-accent-bright);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.profile-admin-link:hover {
+  background: rgba(249, 115, 22, 0.2);
+}
+
+.mixed-view-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mixed-view-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.mixed-view-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 42px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border);
+  background: var(--color-bg-input);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.mixed-view-btn.active {
+  border-color: var(--color-accent-bright);
+  background: var(--color-accent-muted);
+  color: var(--color-text-primary);
+}

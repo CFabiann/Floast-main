@@ -3,7 +3,7 @@
 //  Capa de datos para reseñas de inquilinos verificados.
 // ============================================================
 
-const API_BASE = "http://localhost:8080/api/properties";
+const API_BASE = "https://floast-api.onrender.com/api/properties";
 
 // Datos de prueba locales (se usan si el backend aún no responde)
 const MOCK_REVIEWS = {

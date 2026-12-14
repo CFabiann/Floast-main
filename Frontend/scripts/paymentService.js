@@ -3,7 +3,7 @@
 //  Capa de datos para periodos de renta y validación de comprobantes.
 // ============================================================
 
-const API_BASE = "http://localhost:8080/api/payments";
+const API_BASE = "https://floast-api.onrender.com/api/payments";
 
 // Datos locales de respaldo para probar el frontend antes del backend
 let MOCK_PAYMENTS = [
