@@ -61,6 +61,54 @@ function initMapPicker() {
   }, 300);
 }
 
+// ── Lógica del Mapa de Edición (Leaflet) ───────────────────────
+let editMap = null;
+let editMarker = null;
+
+function initEditMapPicker(lat, lng) {
+  const defaultLat = 17.5500;
+  const defaultLng = -99.5000;
+
+  const validLat = Number.isFinite(Number(lat)) && lat !== null && lat !== "" ? Number(lat) : defaultLat;
+  const validLng = Number.isFinite(Number(lng)) && lng !== null && lng !== "" ? Number(lng) : defaultLng;
+
+  const editLatEl = document.getElementById("editLatInput");
+  const editLngEl = document.getElementById("editLngInput");
+  if (editLatEl) editLatEl.value = validLat;
+  if (editLngEl) editLngEl.value = validLng;
+
+  if (!document.getElementById("editMapPicker")) return;
+
+  if (!editMap) {
+    editMap = L.map("editMapPicker").setView([validLat, validLng], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap",
+    }).addTo(editMap);
+
+    editMarker = L.marker([validLat, validLng], { draggable: true }).addTo(editMap);
+
+    editMarker.on("dragend", function () {
+      const position = editMarker.getLatLng();
+      if (editLatEl) editLatEl.value = position.lat;
+      if (editLngEl) editLngEl.value = position.lng;
+    });
+
+    editMap.on("click", function (e) {
+      editMarker.setLatLng(e.latlng);
+      if (editLatEl) editLatEl.value = e.latlng.lat;
+      if (editLngEl) editLngEl.value = e.latlng.lng;
+    });
+  } else {
+    editMap.setView([validLat, validLng], 15);
+    editMarker.setLatLng([validLat, validLng]);
+  }
+
+  // Recalcular tamaño después de que se despliegue el modal
+  setTimeout(() => {
+    editMap.invalidateSize();
+  }, 300);
+}
+
 // ── Auth ──────────────────────────────────────────────────────
 onAuthChange(async (user) => {
   if (!user) {
@@ -830,6 +878,9 @@ function openEditModal(prop) {
 
   modalTitle.textContent = "Editar Propiedad";
   showModal(modalProperty);
+
+  // INICIALIZACIÓN DEL MAPA DE EDICIÓN CON LAS COORDENADAS ACTUALES
+  initEditMapPicker(prop.lat, prop.lng);
 }
 
 async function handleEdit() {
@@ -876,6 +927,10 @@ async function handleEdit() {
     return;
   }
 
+  // LECTURA DE COORDENADAS EDITADAS DEL MAPA
+  const editLatVal = parseFloat(document.getElementById("editLatInput")?.value);
+  const editLngVal = parseFloat(document.getElementById("editLngInput")?.value);
+
   try {
     const uploadedImages = await uploadPhotoBatch(tempEditPropPhotos);
     const safeType = prop?.type ? prop.type.toLowerCase() : "vivienda";
@@ -891,6 +946,8 @@ async function handleEdit() {
       habCount: Number(editPropHabCount.value) || 0,
       localCount: isHibrido ? Number(editPropLocalCount.value) || 0 : 0,
       images: uploadedImages,
+      lat: isNaN(editLatVal) ? (prop?.lat ?? null) : editLatVal,
+      lng: isNaN(editLngVal) ? (prop?.lng ?? null) : editLngVal,
       contactPhone: document.getElementById("editPropContactPhone")?.value.trim() || "",
       secondaryPhone: document.getElementById("editPropSecondaryPhone")?.value.trim() || "",
     };

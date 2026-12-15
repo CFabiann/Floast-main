@@ -1185,3 +1185,119 @@ html, body {
     flex: 0 0 auto;
   }
 }
+
+/* ── Políticas y Servicios (Checkboxes tipo tarjeta) ── */
+.section-sub {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-top: 0.35rem;
+}
+
+.feature-toggles-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.feature-toggle {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  user-select: none;
+}
+
+.feature-toggle input[type="checkbox"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.feature-toggle-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-input);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  transition: border-color 0.2s, background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.feature-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.feature-toggle-label i,
+.feature-toggle-label svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--color-text-dim);
+  transition: color 0.2s;
+}
+
+.feature-check {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  border: 1.5px solid var(--color-border-strong);
+  background: rgba(255, 255, 255, 0.03);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.feature-toggle:hover .feature-toggle-box {
+  border-color: var(--color-border-strong);
+  color: var(--color-text-primary);
+}
+
+.feature-toggle input[type="checkbox"]:focus-visible + .feature-toggle-box {
+  box-shadow: var(--shadow-focus);
+  border-color: var(--color-border-accent);
+}
+
+.feature-toggle input[type="checkbox"]:checked + .feature-toggle-box {
+  background: var(--color-accent-muted);
+  border-color: var(--color-accent-border);
+  color: var(--color-text-primary);
+}
+
+.feature-toggle input[type="checkbox"]:checked + .feature-toggle-box .feature-toggle-label i,
+.feature-toggle input[type="checkbox"]:checked + .feature-toggle-box .feature-toggle-label svg {
+  color: var(--color-accent-bright);
+}
+
+.feature-toggle input[type="checkbox"]:checked + .feature-toggle-box .feature-check {
+  background: var(--color-accent-bright);
+  border-color: var(--color-accent-bright);
+}
+
+.feature-toggle input[type="checkbox"]:checked + .feature-toggle-box .feature-check::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-bottom: 2px;
+}
+
+@media (max-width: 480px) {
+  .feature-toggles-grid {
+    grid-template-columns: 1fr;
+  }
+}

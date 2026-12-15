@@ -184,26 +184,51 @@
             </div>
           </div>
 
-          <div class="section-sub" style="margin-top: 0.5rem;">Políticas y Servicios</div>
-          <div class="form-row" style="margin-top: 0.25rem;">
-            <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
-              <input type="checkbox" id="propPets" style="width: auto; height: auto;">
-              <label for="propPets" style="margin:0;">Acepta Mascotas</label>
-            </div>
-            <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
-              <input type="checkbox" id="propChildren" style="width: auto; height: auto;">
-              <label for="propChildren" style="margin:0;">Acepta Niños</label>
-            </div>
-          </div>
-          <div class="form-row" style="margin-top: 0.25rem;">
-            <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
-              <input type="checkbox" id="propWifi" style="width: auto; height: auto;">
-              <label for="propWifi" style="margin:0;">Internet</label>
-            </div>
-            <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem;">
-              <input type="checkbox" id="propWater" style="width: auto; height: auto;">
-              <label for="propWater" style="margin:0;">Agua Propia</label>
-            </div>
+          <div class="section-sub">Políticas y Servicios</div>
+          <div class="feature-toggles-grid">
+            <label class="feature-toggle" for="propPets">
+              <input type="checkbox" id="propPets">
+              <span class="feature-toggle-box">
+                <span class="feature-toggle-label">
+                  <i data-lucide="dog"></i>
+                  <span>Acepta Mascotas</span>
+                </span>
+                <span class="feature-check" aria-hidden="true"></span>
+              </span>
+            </label>
+
+            <label class="feature-toggle" for="propChildren">
+              <input type="checkbox" id="propChildren">
+              <span class="feature-toggle-box">
+                <span class="feature-toggle-label">
+                  <i data-lucide="baby"></i>
+                  <span>Acepta Niños</span>
+                </span>
+                <span class="feature-check" aria-hidden="true"></span>
+              </span>
+            </label>
+
+            <label class="feature-toggle" for="propWifi">
+              <input type="checkbox" id="propWifi">
+              <span class="feature-toggle-box">
+                <span class="feature-toggle-label">
+                  <i data-lucide="wifi"></i>
+                  <span>Internet</span>
+                </span>
+                <span class="feature-check" aria-hidden="true"></span>
+              </span>
+            </label>
+
+            <label class="feature-toggle" for="propWater">
+              <input type="checkbox" id="propWater">
+              <span class="feature-toggle-box">
+                <span class="feature-toggle-label">
+                  <i data-lucide="droplets"></i>
+                  <span>Agua Propia</span>
+                </span>
+                <span class="feature-check" aria-hidden="true"></span>
+              </span>
+            </label>
           </div>
 
           <!-- Unidades — siempre visible -->
@@ -290,6 +315,19 @@
               <span class="error-message" id="editPropLocationError"></span>
             </div>
           </div>
+
+          <div style="margin-top: 15px; grid-column: 1 / -1; width: 100%;">
+            <label style="font-size: 0.85rem; color: #aaa;">Ubicación exacta en el mapa (Arrastra el pin)</label>
+
+            <div id="editMapPicker"
+              style="height: 200px; width: 100%; border-radius: 8px; z-index: 1; margin-top: 5px;">
+            </div>
+
+            <input type="hidden" id="editLatInput">
+            <input type="hidden" id="editLngInput">
+          </div>
+
+          
           <div class="form-row">
             <div class="form-group" id="editHabGroup">
               <label for="editPropHabCount" id="editHabLabel">Número de habitaciones</label>
